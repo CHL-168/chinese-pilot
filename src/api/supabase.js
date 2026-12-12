@@ -108,6 +108,7 @@ export function createSupabaseApi(url, key) {
     },
 
     async image(prompt) { return (await fn('ai', { task: 'image', prompt })).url },
+    async tts(items) { return fn('tts', { items }) },
     async ai(task, prompt, files = []) { return (await fn('ai', { task, prompt, files })).text },
   }
 }

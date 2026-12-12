@@ -6,6 +6,7 @@ import { initPlatform } from './platform.js'
 import { initDeck } from './deck.js'
 import { initAudio, textKey } from './audio.js'
 import { initOral } from './oral.js'
+import { initTTS, VOICES } from './tts.js'
 
 {
 /* ---------- icons (Tabler Icons, MIT) ---------- */
@@ -473,6 +474,8 @@ async function generate(){
     S.lesson=L;S.ans={};S.cando={};S.slide=0;store.set('hybkt2_last',L);addHist(L);
     await P.persist(L); // [平台] 存進資料庫
     $('ov').classList.add('hide');showOut();toast(fails?`完成，但有 ${fails} 個模組失敗，可到「教案」分頁重新生成`:'完成！可以開始上課了',5000);
+    // [平台] 經老師確認後，自動產生 AI 示範音
+    if(S.teacher&&TT.items(S.lesson).length)setTimeout(()=>{if(confirm(`教案完成！要現在產生 AI 示範音嗎？\n\n共 ${TT.items(S.lesson).length} 句，約 1–3 分鐘，可以邊看教案邊等。\n不需要的話按「取消」，之後也可以在簡報的「更多 → AI 示範音」產生。`))TT.run(S.lesson,()=>D.bar())},600);
   }catch(e){
     $('ov').classList.add('hide');if(!(e&&e.code==='cancelled'))toast(errMsg(e),6000);
   }
@@ -700,7 +703,7 @@ async function speakLines(lines,btn){
   if(playing===btn&&btn){stopSpeak();return}
   stopSpeak();const tok=++playTok;playing=btn||null;btn&&setPlay(btn,true);
   const vs=voices();const spk=[...new Set(lines.map(l=>l.sp||''))];
-  for(const l of lines){if(tok!==playTok)return;const path=AU.modelPath(S.lesson,l.zh);
+  for(const l of lines){if(tok!==playTok)return;const path=AU.modelPath(S.lesson,l.zh)||TT.path(S.lesson,l.zh);
     if(path){try{await AU.playPath(path,S.slow?.75:1);continue}catch(e){}}
     if(tok!==playTok)return;await tts(l,vs,spk)}
   if(tok===playTok&&playing===btn){playing=null;btn&&setPlay(btn,false)}
@@ -815,7 +818,8 @@ $('copyPlan').addEventListener('click',async()=>{try{await navigator.clipboard.w
 if(import.meta.env.DEV)window.__S=S; // 開發測試用
 const AU=initAudio({$,esc,ic,toast,getApi:()=>api});
 const P=initPlatform({S,$,esc,ic,toast,store,MODS,PED,SKILLS,TBCL,clean,paintIcons,showOut,showPrep,showHome,selTab,renderSheet,rerenderQ,updScore,flatQuiz,addHist,getDemo:()=>DEMO,getApi:()=>api,bankWords});
-const D=initDeck({S,$,esc,ic,toast,MODS,MODES,PED,pedTags,slideHtml,speakLines,say,vocabOf,renderSheet,P,AU,markModel,addScene,addArt,SCENE_TYPES,stopSpeak});
+const TT=initTTS({S,textKey,getApi:()=>api,P,toast});
+const D=initDeck({S,$,esc,ic,toast,MODS,MODES,PED,pedTags,slideHtml,speakLines,say,vocabOf,renderSheet,P,AU,markModel,addScene,addArt,SCENE_TYPES,stopSpeak,TT,VOICES});
 $('artChk').checked=!!S.art;$('artChk').addEventListener('change',e=>{S.art=e.target.checked;saveSettings()});
 const O=initOral({S,$,esc,ic,toast,AU,P,textKey,getApi:()=>api,renderSheet,renderSlides:()=>D.render(),flatQuiz});
 function renderSlides(){D.render()}

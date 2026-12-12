@@ -283,3 +283,47 @@ Deno.test("ai：情境插畫只給老師，存圖後回傳網址，gpt-image-1 �
   assertEquals((await ai.handle(aiReq({ task: "image", prompt: "市集" }, "tok-t"), fb.deps)).status, 200)
   assertEquals(imgCalls[1].model, "gpt-image-1.5")
 });
+
+// ---------- tts ----------
+import * as tts from "../functions/tts/index.ts";
+function ttsDeps(over: Partial<tts.Deps> = {}) {
+  const store = new Set<string>(); const log: string[] = []; let used = 0;
+  const deps: tts.Deps = {
+    azureKey: "k", userDaily: 100, monthly: 1000,
+    getUser: async (t) => ({ "tok-t": { id: "u-t" }, "tok-s": { id: "u-s" } } as Record<string, { id: string }>)[t] || null,
+    getRole: async (id) => id === "u-t" ? "teacher" : "student",
+    exists: async (p) => store.has(p),
+    reserve: async (_u, c, ud) => { if (used + c > ud) throw new Error("quota_user"); used += c; return 1; },
+    refund: async (_id, c) => { used -= c; },
+    synth: async (ssml) => { log.push(ssml); return { ok: true, status: 200, audio: new Uint8Array([1, 2]) }; },
+    store: async (p) => { store.add(p); },
+    ...over,
+  };
+  return { deps, store, log, used: () => used };
+}
+Deno.test("tts：學生不能用、要登入", async () => {
+  const { deps } = ttsDeps();
+  assertEquals((await tts.handle(post({ items: [{ text: "你好" }] }), deps)).status, 401);
+  assertEquals((await tts.handle(post({ items: [{ text: "你好" }] }, "tok-s"), deps)).status, 403);
+});
+Deno.test("tts：合成後快取，同一句不再計費；XML 跳脫", async () => {
+  const t = ttsDeps();
+  const r1 = await (await tts.handle(post({ items: [{ text: "A<B&C", voice: "zh-TW-YunJheNeural" }] }, "tok-t"), t.deps)).json();
+  assert(r1.results[0].path.startsWith("model/tts/yunjhe/"));
+  assert(t.log[0].includes("A&lt;B&amp;C") && t.log[0].includes("zh-TW-YunJheNeural"));
+  const r2 = await (await tts.handle(post({ items: [{ text: "A<B&C", voice: "zh-TW-YunJheNeural" }] }, "tok-t"), t.deps)).json();
+  assertEquals(r2.chars, 0); assertEquals(t.log.length, 1); assertEquals(r2.results[0].path, r1.results[0].path);
+});
+Deno.test("tts：拒絕未知聲音、太長、太多句", async () => {
+  const { deps } = ttsDeps();
+  assertEquals((await tts.handle(post({ items: [{ text: "你好", voice: "en-US-X" }] }, "tok-t"), deps)).status, 400);
+  assertEquals((await tts.handle(post({ items: [{ text: "長".repeat(201) }] }, "tok-t"), deps)).status, 400);
+  assertEquals((await tts.handle(post({ items: Array(13).fill({ text: "你" }) }, "tok-t"), deps)).status, 400);
+});
+Deno.test("tts：超過每日字數回 429；Azure 429 退回未用的字數", async () => {
+  const a = ttsDeps();
+  assertEquals((await tts.handle(post({ items: [{ text: "長".repeat(150) }] }, "tok-t"), a.deps)).status, 429);
+  const b = ttsDeps({ synth: async () => ({ ok: false, status: 429, retryAfter: 5 }) });
+  const r = await (await tts.handle(post({ items: [{ text: "你好" }, { text: "謝謝" }] }, "tok-t"), b.deps)).json();
+  assertEquals(r.retryAfter, 5); assertEquals(r.results[1].error, "busy"); assertEquals(b.used(), 0);
+});
