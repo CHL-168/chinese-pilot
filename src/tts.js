@@ -50,6 +50,7 @@ export function initTTS({ S, textKey, getApi, P, toast }) {
     if (T.busy) return
     const items = T.items(L)
     if (!items.length) { toast('這份教案的句子都已經有示範音了'); return }
+    const prog = onProg; onProg = () => { prog && prog(); if (T.busy) toast(`AI 示範音合成中 ${T.done} / ${T.total}（可以繼續操作）`, 6000) }
     T.busy = true; T.stop = false; T.done = 0; T.total = items.length; onProg && onProg()
     const api = getApi(); let i = 0; let fails = 0; let msg = ''
     try {

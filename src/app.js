@@ -474,6 +474,8 @@ async function generate(){
     S.lesson=L;S.ans={};S.cando={};S.slide=0;store.set('hybkt2_last',L);addHist(L);
     await P.persist(L); // [平台] 存進資料庫
     $('ov').classList.add('hide');showOut();toast(fails?`完成，但有 ${fails} 個模組失敗，可到「教案」分頁重新生成`:'完成！可以開始上課了',5000);
+    // [平台] 經老師確認後，自動產生 AI 示範音
+    if(S.teacher&&TT.items(S.lesson).length)setTimeout(()=>{if(confirm(`教案完成！要現在產生 AI 示範音嗎？\n\n共 ${TT.items(S.lesson).length} 句，約 1–3 分鐘，可以邊看教案邊等。\n不需要的話按「取消」，之後也可以在簡報的「更多 → AI 示範音」產生。`))TT.run(S.lesson,()=>D.bar())},600);
   }catch(e){
     $('ov').classList.add('hide');if(!(e&&e.code==='cancelled'))toast(errMsg(e),6000);
   }

@@ -30,6 +30,7 @@ export function initDeck(ctx) {
   ]
   const on = { toc: () => st.toc, py: () => S.showPy, tr: () => S.showTr, slow: () => S.slow, ask: () => st.ask, ans: () => st.showA, lbl: () => !!S.hideLbl, art: () => { const sc = S.slides[S.slide]?.scene; return !!(sc && sc.img && sc.useImg !== false) }, rec: () => !!S.recMode, more: () => st.more }
   const keyHtml = ([id, icon, name, , key]) => { if (id === 'tts' && TT) { if (TT.busy) { name = `停止（${TT.done}/${TT.total}）`; icon = 'player-stop' } else if (S.lesson && S.lesson.tts && Object.keys(S.lesson.tts).length) name = 'AI 示範音（補齊）' } if (id === 'art') { const sc = S.slides[S.slide]?.scene; name = sc && sc.img ? '插畫' : '加插畫' } return `<button type="button" class="key ${id === 'rec' && S.recMode ? 'reckey' : ''}" data-k="${id}" ${on[id] ? `aria-pressed="${!!on[id]()}"` : ''} title="${name}${key ? `（鍵盤 ${key}）` : ''}">${ic(icon)}<span>${name}</span></button>` }
+  D.bar = () => bar()
   function bar() {
     const t = isT(); const x = S.slides[S.slide]
     const vis = KEYS.filter((k) => (k[3] === 0 || (k[3] === 1 && t)) && ((k[0] !== 'lbl' && k[0] !== 'art') || (x && x.kind === 'scene')))
