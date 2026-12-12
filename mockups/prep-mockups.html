@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>備課頁設計打樣</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{font:15px/1.6 'Noto Sans TC',sans-serif;color:#13262b;background:#eef3f3}
+.v{display:none}.v.on{display:block}
+.chip{display:inline-flex;flex-direction:column;align-items:center;padding:6px 14px;border:1px solid #cfdcdd;border-radius:10px;background:#fff;font-size:14px;line-height:1.2}
+.chip small{font-size:11px;color:#6b7d81}.chip.on{background:#1d6f86;color:#fff;border-color:#1d6f86}.chip.on small{color:#d6eef3}
+.lbl{font-size:13px;font-weight:700;color:#4a5d61;margin:14px 0 6px}
+.in{border:1px solid #cfdcdd;border-radius:10px;padding:9px 12px;background:#fff;color:#8a9a9d}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:12px;padding:12px 22px;font-weight:700;font-size:16px;background:#d4533b;color:#fff}
+.tagv{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:#e4f2f5;color:#1d6f86;margin-right:4px}
+
+/* ===== A：步驟精靈＋右側成果預覽 ===== */
+#A{max-width:1200px;margin:0 auto;padding:28px}
+#A .top{display:flex;align-items:center;gap:14px;margin-bottom:22px}
+#A .logo{width:40px;height:40px;border-radius:10px;background:#1d6f86;color:#fff;display:grid;place-items:center;font-weight:700;font-size:20px}
+#A .steps{display:flex;gap:0;margin-left:auto;background:#fff;border-radius:99px;padding:4px;border:1px solid #d9e6e7}
+#A .steps span{padding:6px 16px;border-radius:99px;font-size:14px;color:#6b7d81}#A .steps span.on{background:#1d6f86;color:#fff}#A .steps span.ok{color:#1d6f86}
+#A .grid{display:grid;grid-template-columns:1fr 380px;gap:22px;align-items:start}
+#A .card{background:#fff;border-radius:16px;border:1px solid #d9e6e7;padding:24px;margin-bottom:16px}
+#A h2{font-size:20px;margin-bottom:4px}#A .sub{color:#5a6d72;font-size:14px}
+#A .peds{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+#A .ped{border:1.5px solid #d9e6e7;border-radius:14px;padding:14px}
+#A .ped.on{border-color:#1d6f86;background:#f2f9fa}#A .ped.on2{border-color:#d4533b;background:#fdf3f0}
+#A .ped b{font-size:16px}#A .ped p{font-size:13px;color:#5a6d72;margin-top:4px}
+#A .flow{display:flex;gap:4px;margin-top:10px;flex-wrap:wrap}#A .flow i{font-style:normal;font-size:11.5px;background:#fff;border:1px solid #d9e6e7;border-radius:6px;padding:1px 6px}
+#A .mods{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+#A .mod{border:1px solid #d9e6e7;border-radius:12px;padding:12px;font-size:14px}#A .mod.on{border-color:#1d6f86;background:#f2f9fa;font-weight:700}
+#A .side{position:sticky;top:20px;background:#13262b;color:#e4eeee;border-radius:18px;padding:22px}
+#A .side h3{font-size:15px;color:#9fd3df;letter-spacing:.08em;margin-bottom:12px}
+#A .sess{margin-bottom:14px}#A .sess b{font-size:14px}
+#A .bar{display:flex;height:26px;border-radius:7px;overflow:hidden;margin-top:6px;font-size:11px}
+#A .bar span{display:grid;place-items:center;color:#13262b;white-space:nowrap;overflow:hidden}
+#A .outs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0}
+#A .out{background:#1c3338;border-radius:12px;padding:10px;text-align:center}#A .out b{display:block;font-size:22px;color:#fff}#A .out small{color:#9fb4b8;font-size:12px}
+#A .side .btn{width:100%;justify-content:center}
+
+/* ===== B：教學法藍圖（以教學法為主軸的時間軸） ===== */
+#B{max-width:1240px;margin:0 auto;padding:28px}
+#B header{display:flex;align-items:end;gap:20px;margin-bottom:20px}
+#B header h1{font-size:28px}#B header p{color:#5a6d72}
+#B .wrap{display:grid;grid-template-columns:340px 1fr;gap:22px}
+#B .panel{background:#fff;border-radius:16px;padding:20px;border:1px solid #d9e6e7}
+#B .drop{border:2px dashed #b9d3d8;border-radius:14px;padding:22px;text-align:center;color:#1d6f86;font-weight:700;background:#f5fafb}
+#B .bp{background:#fff;border-radius:16px;border:1px solid #d9e6e7;padding:22px}
+#B .bp h2{font-size:18px;display:flex;align-items:center;gap:10px}
+#B .ladder{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin:16px 0 8px;border-radius:12px;overflow:hidden}
+#B .ladder div{padding:12px 14px;color:#fff}#B .ladder div b{display:block;font-size:15px}#B .ladder small{font-size:12px;opacity:.9}
+#B .l1{background:#7aa9b5}#B .l2{background:#1d6f86}#B .l3{background:#d4533b}
+#B .tl{margin-top:18px}
+#B .s{display:grid;grid-template-columns:76px 1fr;gap:12px;margin-bottom:16px}
+#B .s .n{font-family:'Noto Serif TC';font-weight:900;font-size:22px;color:#1d6f86;line-height:1.1}#B .s .n small{display:block;font:12px 'Noto Sans TC';color:#6b7d81}
+#B .track{display:flex;gap:6px}
+#B .blk{border-radius:12px;padding:10px;min-height:118px;display:flex;flex-direction:column;gap:3px;font-size:12.5px;border:1px solid #d9e6e7;background:#fbfdfd}
+#B .blk b{font-size:14px}#B .blk .m{margin-top:auto;color:#6b7d81}
+#B .blk .lv{height:5px;border-radius:3px;margin-bottom:4px}
+#B .gives{display:flex;gap:4px;flex-wrap:wrap}#B .gives span{font-size:11px;background:#e4f2f5;color:#1d6f86;border-radius:5px;padding:0 5px}
+#B .foot{display:flex;align-items:center;gap:14px;margin-top:10px;padding-top:14px;border-top:1px solid #e3ecec}
+
+/* ===== C：編輯風（紙本教案感） ===== */
+#C{background:#f7f3ea;min-height:100vh;padding:36px 0}
+#C .page{max-width:1080px;margin:0 auto;padding:0 32px}
+#C .mast{display:flex;align-items:baseline;gap:18px;border-bottom:3px double #2b2a26;padding-bottom:12px}
+#C .mast h1{font-family:'Noto Serif TC';font-weight:900;font-size:40px;letter-spacing:.06em}
+#C .mast p{color:#6d675a}
+#C .lead{font-family:'Noto Serif TC';font-size:22px;margin:22px 0 26px;max-width:760px;line-height:1.6}
+#C .lead em{font-style:normal;background:linear-gradient(transparent 60%,#f1c9b8 60%)}
+#C .cols{display:grid;grid-template-columns:repeat(3,1fr);gap:26px}
+#C .sec{border-top:2px solid #2b2a26;padding-top:10px}
+#C .sec .no{font-family:'Noto Serif TC';font-weight:900;font-size:44px;color:#b8452f;line-height:1}
+#C .sec h2{font-family:'Noto Serif TC';font-size:20px;margin:4px 0 8px}
+#C .sec p{font-size:14px;color:#5e584c}
+#C .chip{background:#fffdf7;border-color:#d8cfbd}#C .chip.on{background:#2b2a26;border-color:#2b2a26}
+#C .in{background:#fffdf7;border-color:#d8cfbd}
+#C .pd{border:1px solid #d8cfbd;background:#fffdf7;border-radius:4px;padding:10px 12px;margin-top:8px;font-size:13.5px}
+#C .pd.on{border-color:#2b2a26;box-shadow:3px 3px 0 #2b2a26}#C .pd b{font-family:'Noto Serif TC';font-size:16px}
+#C .preview{margin-top:34px;display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+#C .pv{background:#fffdf7;border:1px solid #d8cfbd;border-radius:4px;padding:16px;min-height:190px;position:relative}
+#C .pv h3{font-family:'Noto Serif TC';font-size:15px;color:#b8452f;letter-spacing:.1em;margin-bottom:8px}
+#C .slide{background:#20363b;color:#fff;border-radius:6px;padding:12px;font-size:13px}
+#C .slide b{font-family:'Noto Serif TC';font-size:20px;display:block;margin:4px 0}
+#C .q{font-size:13px;border-left:3px solid #b8452f;padding-left:8px;margin:6px 0}
+#C .q span{font-size:11px;color:#8a8170;display:block}
+#C .plan{font-size:12.5px;border-collapse:collapse;width:100%}#C .plan td{border-bottom:1px dotted #cbbfa8;padding:4px 2px}
+#C .go{margin-top:30px;display:flex;align-items:center;gap:18px}
+#C .go .btn{background:#2b2a26;border-radius:4px}
+</style></head><body>
+
+<!-- A -->
+<div class="v" id="A">
+  <div class="top"><div class="logo">華</div><div><b style="font-size:18px">華語備課通</b><div class="sub">新教案</div></div>
+    <div class="steps"><span class="ok">① 教材 ✓</span><span class="ok">② 學生 ✓</span><span class="on">③ 教學法與模組</span><span>④ 生成</span></div></div>
+  <div class="grid"><div>
+    <div class="card"><h2>選擇教學法</h2><p class="sub">教學法決定模組順序、提問方式與練習形式。可複選，系統會整合。</p>
+      <div class="peds">
+        <div class="ped on"><b>任務教學法</b> <span class="tagv">TBLT</span><p>意義優先、資訊落差、具體成果</p><div class="flow"><i>前任務</i><i>任務循環</i><i>語言聚焦</i></div></div>
+        <div class="ped"><b>溝通教學法</b> <span class="tagv">CLT</span><p>配對與小組互動，流利先於正確</p><div class="flow"><i>情境輸入</i><i>控制練習</i><i>自由溝通</i></div></div>
+        <div class="ped on2"><b>聽說教學法</b> <span class="tagv">ALM＋構式</span><p>先聽懂、再說出；以構式為單位操練</p><div class="flow"><i>密集輸入</i><i>模仿操練</i><i>回應問答</i><i>意義協商</i></div></div>
+      </div></div>
+    <div class="card"><h2>教學模組</h2><p class="sub">暖身與總結每堂自動加上。</p>
+      <div class="mods"><div class="mod on">詞彙教學</div><div class="mod on">對話教學</div><div class="mod">課文教學</div><div class="mod on">句型教學</div><div class="mod">任務活動</div><div class="mod">溝通活動</div></div>
+      <div class="lbl">預計教幾堂（每堂 60 分）</div><div class="row"><span class="chip">1 堂<small>60 分</small></span><span class="chip on">2 堂<small>120 分</small></span><span class="chip">3 堂<small>180 分</small></span><span class="chip">4 堂<small>240 分</small></span></div>
+    </div>
+    <div class="card" style="opacity:.55"><h2>進階設定</h2><p class="sub">已學詞彙、新詞復現次數、情境插畫（收合）</p></div>
+  </div>
+  <aside class="side"><h3>即將生成</h3>
+    <div class="sess"><b>第 1 堂・60′</b><div class="bar"><span style="flex:5;background:#9fd3df">暖身</span><span style="flex:18;background:#c8e6ec">詞彙</span><span style="flex:30;background:#9fd3df">對話</span><span style="flex:7;background:#f1c9b8">總結</span></div></div>
+    <div class="sess"><b>第 2 堂・60′</b><div class="bar"><span style="flex:5;background:#9fd3df">暖身</span><span style="flex:30;background:#c8e6ec">句型教學</span><span style="flex:18;background:#f6a58f">任務</span><span style="flex:7;background:#f1c9b8">總結</span></div></div>
+    <div class="outs"><div class="out"><b>≈38</b><small>互動簡報</small></div><div class="out"><b>2</b><small>教案</small></div><div class="out"><b>≈60</b><small>課堂提問</small></div></div>
+    <p style="font-size:13px;color:#9fb4b8;margin-bottom:14px">提問依序：明知故問 → 索取性問題；句型練習：機械 → 有意義 → 溝通。</p>
+    <span class="btn">✦ 生成教案</span></aside>
+  </div>
+</div>
+
+<!-- B -->
+<div class="v" id="B">
+  <header><div><h1>課程藍圖</h1><p>選好教學法，右邊即時排出每一堂課的流程；生成後每一格都是一組簡報、教案步驟與提問。</p></div></header>
+  <div class="wrap">
+    <div class="panel">
+      <div class="drop">📷 拍照或上傳教材<br><small style="font-weight:400;color:#5a6d72">已讀入 2 頁：第五課 在咖啡店</small></div>
+      <div class="lbl">程度（TBCL）</div><div class="row"><span class="chip">1</span><span class="chip on">2</span><span class="chip">3</span><span class="chip">4</span><span class="chip">5</span></div>
+      <div class="lbl">學生母語</div><div class="in">English 英語</div>
+      <div class="lbl">預計教幾堂</div><div class="row"><span class="chip">1 堂</span><span class="chip on">2 堂</span><span class="chip">3 堂</span><span class="chip">4 堂</span></div>
+      <div class="lbl">教學法</div>
+      <div class="row"><span class="chip on">任務 TBLT</span><span class="chip">溝通 CLT</span><span class="chip on">聽說 ALM＋構式</span></div>
+      <div class="lbl">模組</div>
+      <div class="row"><span class="chip on">詞彙</span><span class="chip on">對話</span><span class="chip">課文</span><span class="chip on">句型教學</span><span class="chip on">任務</span></div>
+    </div>
+    <div class="bp">
+      <h2>聽說教學的三層練習 <span class="tagv">Brown 聽說層次</span></h2>
+      <div class="ladder"><div class="l1"><b>機械操練</b><small>模仿・替換・密集操練</small></div><div class="l2"><b>有意義練習</b><small>回應式問答：課文資訊→個人資訊</small></div><div class="l3"><b>溝通運用</b><small>交流・意義協商・任務成果</small></div></div>
+      <div class="tl">
+        <div class="s"><div class="n">第1堂<small>60 分鐘</small></div><div class="track">
+          <div class="blk" style="flex:5"><div class="lv l1"></div><b>暖身</b><div class="gives"><span>提問</span></div><span class="m">5′</span></div>
+          <div class="blk" style="flex:16"><div class="lv l1"></div><b>詞彙教學</b>呈現・理解檢查・練習<div class="gives"><span>圖卡簡報</span><span>情境圖</span></div><span class="m">16′</span></div>
+          <div class="blk" style="flex:32"><div class="lv l2"></div><b>對話教學</b>盲聽→再聽→跟讀→分層提問→平行情境<div class="gives"><span>示範音</span><span>明知故問×3</span><span>索取性×2</span></div><span class="m">32′</span></div>
+          <div class="blk" style="flex:7"><div class="lv l3"></div><b>總結</b><div class="gives"><span>檢核</span></div><span class="m">7′</span></div></div></div>
+        <div class="s"><div class="n">第2堂<small>60 分鐘</small></div><div class="track">
+          <div class="blk" style="flex:5"><div class="lv l1"></div><b>暖身</b>複習上堂<span class="m">5′</span></div>
+          <div class="blk" style="flex:28"><div class="lv l2"></div><b>句型教學</b>密集輸入→模仿→槽位替換→問答<div class="gives"><span>構式卡</span><span>情境圖</span><span>錄音</span></div><span class="m">28′</span></div>
+          <div class="blk" style="flex:20"><div class="lv l3"></div><b>任務活動</b>A／B 資訊落差：點餐<div class="gives"><span>角色卡</span><span>口說評量</span></div><span class="m">20′</span></div>
+          <div class="blk" style="flex:7"><div class="lv l3"></div><b>總結</b><span class="m">7′</span></div></div></div>
+      </div>
+      <div class="foot"><span class="sub" style="flex:1;color:#5a6d72">色條＝練習層次。生成後可在任一格重新生成或調整分鐘。</span><span class="btn">✦ 生成 2 堂課</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- C -->
+<div class="v" id="C"><div class="page">
+  <div class="mast"><h1>華語備課通</h1><p>依教學法，一次備好簡報、教案與課堂提問</p></div>
+  <p class="lead">上傳課本，選定<em>教學法</em>與堂數，<br>得到一份可以直接上課的<em>互動簡報</em>、教案與提問卡。</p>
+  <div class="cols">
+    <div class="sec"><div class="no">一</div><h2>教材</h2><p>拍下課本頁面，或上傳 PDF。</p><div class="in" style="margin-top:10px;text-align:center;padding:24px">＋ 拍照・上傳</div>
+      <div class="lbl">單元名稱</div><div class="in">第五課　在咖啡店</div></div>
+    <div class="sec"><div class="no">二</div><h2>學生</h2><p>程度與母語決定用詞和翻譯。</p>
+      <div class="lbl">TBCL 等級</div><div class="row"><span class="chip">1</span><span class="chip on">2</span><span class="chip">3</span><span class="chip">4</span></div>
+      <div class="lbl">母語</div><div class="in">English 英語</div>
+      <div class="lbl">堂數（每堂 60 分）</div><div class="row"><span class="chip">1</span><span class="chip on">2</span><span class="chip">3</span><span class="chip">4</span></div></div>
+    <div class="sec"><div class="no">三</div><h2>教學法</h2><p>可複選，決定步驟、提問與練習層次。</p>
+      <div class="pd on"><b>聽說教學法</b>　ALM＋構式<br>密集輸入 → 模仿操練 → 回應問答 → 意義協商</div>
+      <div class="pd on"><b>任務教學法</b>　TBLT<br>前任務 → 任務循環 → 語言聚焦</div>
+      <div class="pd"><b>溝通教學法</b>　CLT</div></div>
+  </div>
+  <div class="preview">
+    <div class="pv"><h3>互動簡報</h3><div class="slide"><small>句型教學・槽位替換</small><b>［A］比［B］＋Adj</b>蛋糕比麵包貴一點。</div></div>
+    <div class="pv"><h3>課堂提問</h3><div class="q"><span>明知故問</span>圖上的咖啡比茶貴嗎？</div><div class="q"><span>明知故問</span>哪個比較便宜？</div><div class="q" style="border-color:#2b2a26"><span>索取性問題</span>你常喝咖啡還是茶？為什麼？</div></div>
+    <div class="pv"><h3>教案</h3><table class="plan"><tr><td>第1堂</td><td>暖身・詞彙・對話・總結</td></tr><tr><td>第2堂</td><td>暖身・句型教學・任務・總結</td></tr><tr><td>評量</td><td>口說任務規準 3 項</td></tr></table></div>
+  </div>
+  <div class="go"><span class="btn">生成教案</span><span style="color:#6d675a">約 1–2 分鐘</span></div>
+</div></div>
+<script>const v=(location.hash||'#A').slice(1);document.getElementById(v).classList.add('on')</script>
+</body></html>
