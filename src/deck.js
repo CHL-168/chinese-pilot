@@ -1,0 +1,180 @@
+// [平台] 上課簡報：給老師投影用（學生看白板），也讓學生在手機上看
+// 左側主題目錄（依教學模組與步驟跳頁）、頂部功能鍵、教師提問卡、大字投影版面、鍵盤操作
+// 投影片內容仍由原作的 slideHtml() 產生
+
+export function initDeck(ctx) {
+  const { S, $, esc, ic, toast, MODS, MODES, PED, slideHtml, speakLines, P } = ctx
+  const D = {}
+  const st = { toc: window.matchMedia('(max-width:900px)').matches ? false : localStorage.getItem('hb-toc') !== '0', ask: true, qi: {}, showA: false, pick: '', proj: false }
+  S.showTr = localStorage.getItem('hb-tr') === '1'
+  const isT = () => S.teacher && !S.stuPrev
+  const deck = $('deck')
+
+  // ---------- 功能鍵 ----------
+  const KEYS = [
+    // [id, 圖示, 名稱, 老師專用, 快捷鍵]
+    ['toc', 'layout-list', '目錄', 0, ''],
+    ['py', 'abc', '拼音', 0, 'P'],
+    ['tr', 'language', '翻譯', 0, 'T'],
+    ['slow', 'volume', '慢速', 0, ''],
+    ['play', 'player-play', '朗讀', 0, ''],
+    ['ask', 'help-circle', '提問', 1, 'Q'],
+    ['ans', 'eye', '答案', 1, 'A'],
+    ['pick', 'dice', '抽學號', 1, 'R'],
+    ['proj', 'maximize', '投影', 1, 'F'],
+  ]
+  const on = { toc: () => st.toc, py: () => S.showPy, tr: () => S.showTr, slow: () => S.slow, ask: () => st.ask, ans: () => st.showA, proj: () => st.proj }
+  function bar() {
+    $('deckbar').innerHTML = `<div class="keys">${KEYS.filter((k) => !k[3] || isT()).map(([id, icon, name, , key]) => `<button type="button" class="key" data-k="${id}" ${on[id] ? `aria-pressed="${!!on[id]()}"` : ''} title="${name}${key ? `（鍵盤 ${key}）` : ''}">${ic(icon)}<span>${name}</span></button>`).join('')}</div>
+    ${isT() ? `<div class="keys2"><label class="small" title="抽學號的範圍">學號 1–<input type="number" id="pickN" min="2" max="60" value="${esc(localStorage.getItem('hb-pickn') || '20')}"></label><button type="button" class="key sm" id="dlDeck2" title="下載成單一 HTML 檔，離線放映">${ic('download')}<span>下載</span></button></div>` : ''}`
+  }
+  $('deckbar').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-k]'); if (b) return press(b.dataset.k)
+    if (e.target.closest('#dlDeck2')) $('dlDeck').click()
+  })
+  $('deckbar').addEventListener('change', (e) => { if (e.target.id === 'pickN') localStorage.setItem('hb-pickn', String(Math.max(2, Math.min(60, +e.target.value || 20)))) })
+  function press(k) {
+    if (k === 'toc') { st.toc = !st.toc; localStorage.setItem('hb-toc', st.toc ? '1' : '0') }
+    else if (k === 'py') { S.showPy = !S.showPy; ctx.renderSheet && ctx.renderSheet() }
+    else if (k === 'tr') { S.showTr = !S.showTr; localStorage.setItem('hb-tr', S.showTr ? '1' : '0') }
+    else if (k === 'slow') S.slow = !S.slow
+    else if (k === 'play') return play()
+    else if (k === 'ask') st.ask = !st.ask
+    else if (k === 'ans') st.showA = !st.showA
+    else if (k === 'pick') return pick()
+    else if (k === 'proj') return proj(!st.proj)
+    D.render()
+  }
+  function play() {
+    const x = S.slides[S.slide]; if (!x) return
+    const lines = x.lines.length && !x.usetext && x.kind !== 'listen' ? x.lines : x.usetext || x.audio ? S.lesson.text.lines : x.words.length ? x.words.map((w) => ({ zh: w })) : x.qs.length ? x.qs.map((q) => ({ zh: q.q })) : [{ zh: x.title }]
+    speakLines(lines, null)
+  }
+  function pick() {
+    const n = Math.max(2, Math.min(60, +($('pickN')?.value || localStorage.getItem('hb-pickn') || 20)))
+    let k; do k = String(1 + Math.floor(Math.random() * n)).padStart(2, '0'); while (k === st.pick && n > 1)
+    st.pick = k; st.ask = true; qcard()
+    const el = $('qcard').querySelector('.pickres'); if (el) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop') }
+  }
+
+  // ---------- 投影 ----------
+  async function proj(v) {
+    st.proj = v
+    document.body.classList.toggle('projecting', v)
+    if (v) { try { if (!document.fullscreenElement) await $('stage').requestFullscreen() } catch { /* 不支援全螢幕時用整頁版面 */ } }
+    else if (document.fullscreenElement) { try { await document.exitFullscreen() } catch { /* */ } }
+    D.render()
+  }
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && st.proj) { st.proj = false; document.body.classList.remove('projecting'); D.render() } })
+
+  // ---------- 目錄 ----------
+  function groups() {
+    const out = []; const L = S.lesson
+    S.slides.forEach((x, i) => {
+      const key = x.u
+      let g = out.find((y) => y.u === key)
+      if (!g) { const u = L.units[x.u]; g = { u: key, name: u ? MODS[u.type].name : '開場', title: u ? (u.title || MODS[u.type].name) : L.title, icon: u ? MODS[u.type].icon : 'school', min: u ? u.min : 0, first: i, last: i, steps: [] }; out.push(g) }
+      g.last = i
+      const sn = x.step || x.title
+      if (x.u >= 0 && !g.steps.find((s) => s.name === sn)) g.steps.push({ name: sn, first: i })
+    })
+    return out
+  }
+  function toc() {
+    const cur = S.slide
+    $('toc').innerHTML = `<div class="toc-h">${ic('layout-list')}<b>主題目錄</b></div>${groups().map((g) => {
+      const here = cur >= g.first && cur <= g.last
+      return `<div class="tg ${here ? 'here' : ''}"><button type="button" class="tg-h" data-go="${g.first}">${ic(g.icon)}<span><b>${esc(g.name)}</b>${g.u >= 0 && g.title !== g.name ? `<small>${esc(g.title)}</small>` : ''}</span>${g.min ? `<em>${g.min}′</em>` : ''}</button>
+      ${g.steps.length > 1 || (g.steps.length && g.u >= 0) ? `<ol>${g.steps.map((s, j) => { const nx = g.steps[j + 1]; const act = cur >= s.first && cur < (nx ? nx.first : g.last + 1); return `<li><button type="button" data-go="${s.first}" class="${act ? 'on' : ''}">${esc(s.name)}</button></li>` }).join('')}</ol>` : ''}</div>`
+    }).join('')}`
+    $('toc').querySelector('.tg.here')?.scrollIntoView({ block: 'nearest' })
+  }
+  $('toc').addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) { D.go(+b.dataset.go); if (window.matchMedia('(max-width:900px)').matches && !st.proj) { st.toc = false; D.render() } } })
+
+  // ---------- 教師提問卡 ----------
+  function stepOf(x) {
+    const u = S.lesson.units[x.u]; if (!u) return null
+    const n = String(x.step || '').replace(/（.*?）|\(.*?\)/g, '').trim()
+    return u.steps.find((s) => s.name === x.step) || u.steps.find((s) => n && (s.name.includes(n) || n.includes(s.name.replace(/（.*?）|\(.*?\)/g, '').trim()))) || null
+  }
+  function qcard() {
+    const box = $('qcard'); const x = S.slides[S.slide]
+    if (!isT() || !st.ask || !x) { box.classList.add('hide'); return }
+    const step = x.u >= 0 ? stepOf(x) : null
+    const asks = step ? step.ask : []
+    if (!asks.length && !st.pick) { box.classList.add('hide'); return }
+    box.classList.remove('hide')
+    const k = S.slide; const qi = Math.min(st.qi[k] || 0, Math.max(0, asks.length - 1)); const q = asks[qi]
+    const showA = st.qi['a' + k] === qi
+    box.innerHTML = `<div class="qc-h">${ic('help-circle')}<b>教師提問</b>${step ? `<span>${esc(step.name)}${MODES[step.mode] ? `・${MODES[step.mode][0]}` : ''}</span>` : ''}${asks.length ? `<em>${qi + 1} / ${asks.length}</em>` : ''}<button type="button" class="qc-x" data-qc="close" aria-label="收起提問卡">${ic('x')}</button></div>
+      ${q ? `<div class="qc-q kai">${esc(q.q)}</div>
+      <div class="qc-a ${showA ? '' : 'hide'}">${ic('bulb')}<span>${esc(q.a || '（開放回答）')}</span></div>` : '<div class="small">這一頁沒有預設提問。</div>'}
+      <div class="qc-b">${q ? `<button type="button" class="btn sm" data-qc="prev" ${qi ? '' : 'disabled'}>${ic('chevron-left')}上一題</button><button type="button" class="btn sm pri" data-qc="ans">${ic(showA ? 'eye-off' : 'eye')}${showA ? '收起答案' : '預期答案'}</button><button type="button" class="btn sm" data-qc="next" ${qi < asks.length - 1 ? '' : 'disabled'}>下一題${ic('chevron-right')}</button>` : ''}<button type="button" class="btn sm" data-qc="pick">${ic('dice')}抽學號</button>${st.pick ? `<span class="pickres pop">請 <b>${esc(st.pick)}</b> 號回答</span>` : ''}</div>`
+  }
+  $('qcard').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-qc]'); if (!b) return
+    const k = S.slide; const qi = st.qi[k] || 0
+    if (b.dataset.qc === 'close') { st.ask = false; D.render(); return }
+    if (b.dataset.qc === 'prev') st.qi[k] = Math.max(0, qi - 1)
+    if (b.dataset.qc === 'next') st.qi[k] = qi + 1
+    if (b.dataset.qc === 'ans') st.qi['a' + k] = st.qi['a' + k] === qi ? -1 : qi
+    if (b.dataset.qc === 'pick') return pick()
+    qcard()
+  })
+
+  // ---------- 老師提示（不投影） ----------
+  D.note = () => {
+    const x = S.slides[S.slide]; $('pgS').textContent = `${S.slide + 1} / ${S.slides.length}`
+    if (!x || !isT()) { $('sNote').innerHTML = ''; return }
+    const ans = x.qs.filter((q) => q.a); const step = x.u >= 0 ? stepOf(x) : null
+    $('sNote').innerHTML = `<h4>${ic('notes')}老師提示（只在這台裝置顯示，投影時不會出現）</h4><div>${esc(x.note) || '—'}</div>
+    ${step && step.t ? `<div class="why"><b>教師活動</b>${esc(step.t)}</div>` : ''}
+    ${ans.length ? `<div class="why"><b>投影片題目的答案</b>${ans.map((q, j) => `${j + 1}. ${esc(q.a)}`).join('　')}</div>` : ''}
+    ${step && step.check ? `<div class="why"><b>檢核</b>${esc(step.check)}</div>` : ''}
+    <div class="why"><b>設計依據</b>${(x.ped || []).map((k) => PED[k] ? `<span class="tag ${k}">${PED[k].name}</span>` : '').join('')} ${esc(x.why)}</div>`
+  }
+
+  // ---------- 投影片 ----------
+  D.render = () => {
+    if (!S.slides || !S.slides.length) return
+    S.slide = Math.max(0, Math.min(S.slide || 0, S.slides.length - 1))
+    bar()
+    $('stage').classList.toggle('notoc', !st.toc)
+    $('stage').classList.toggle('teacher', isT())
+    const x = S.slides[S.slide]
+    deck.innerHTML = slideHtml(x, S.slide, S.slides.length)
+    const sl = deck.querySelector('.slide'); if (sl && st.showA && isT()) sl.classList.add('showa')
+    if (!isT()) deck.querySelector('.ansbtn')?.remove()
+    toc(); qcard(); D.note()
+    $('prevS').disabled = S.slide === 0; $('nextS').disabled = S.slide >= S.slides.length - 1
+  }
+  D.go = (i) => {
+    const n = S.slides.length; const j = Math.max(0, Math.min(n - 1, i))
+    if (j !== S.slide) { st.showA = false; st.pick = '' }
+    S.slide = j; D.render()
+  }
+  $('prevS').addEventListener('click', () => D.go(S.slide - 1))
+  $('nextS').addEventListener('click', () => D.go(S.slide + 1))
+  // 手機與平板：左右滑動換頁
+  let x0 = null, y0 = null
+  deck.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY }, { passive: true })
+  deck.addEventListener('touchend', (e) => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; const dy = e.changedTouches[0].clientY - y0; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) D.go(S.slide + (dx < 0 ? 1 : -1)); x0 = null })
+  // 鍵盤（簡報分頁開著、游標不在輸入框時）
+  document.addEventListener('keydown', (e) => {
+    if ($('t-slides').classList.contains('hide') || $('out').classList.contains('hide')) return
+    if (e.target.closest('input,textarea,select') || e.metaKey || e.ctrlKey || e.altKey) return
+    const k = e.key
+    if (k === 'ArrowRight' || k === 'PageDown' || (k === ' ' && st.proj)) { e.preventDefault(); D.go(S.slide + 1) }
+    else if (k === 'ArrowLeft' || k === 'PageUp') { e.preventDefault(); D.go(S.slide - 1) }
+    else if (k === 'Home') D.go(0)
+    else if (k === 'End') D.go(S.slides.length - 1)
+    else if (/^[pP]$/.test(k)) press('py')
+    else if (/^[tT]$/.test(k)) press('tr')
+    else if (isT() && /^[qQ]$/.test(k)) press('ask')
+    else if (isT() && /^[aA]$/.test(k)) press('ans')
+    else if (isT() && /^[rR]$/.test(k)) pick()
+    else if (isT() && /^[fF]$/.test(k)) proj(!st.proj)
+    else if (k === 'Escape' && st.proj) proj(false)
+  })
+  return D
+}

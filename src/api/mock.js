@@ -121,6 +121,7 @@ export async function createMockApi() {
     },
 
     // ---------- 教師：教案與派發 ----------
+    async lessonVocab() { const u = need('teacher'); return db.lessons.filter((l) => l.teacher_id === u.id).map((l) => ({ id: l.id, vocab: l.data?.vocab || [] })) },
     async listLessons() { const u = need('teacher'); return db.lessons.filter((l) => l.teacher_id === u.id).map(({ data, ...l }) => l).sort((a, b) => b.updated_at.localeCompare(a.updated_at)) },
     async getLesson(id) { const u = me(); const l = db.lessons.find((x) => x.id === id); if (!l || (roleOf(u) === 'teacher' && l.teacher_id !== u.id)) throw new Error('找不到教案'); return l },
     async saveLesson({ id, title, tbcl, data }) {

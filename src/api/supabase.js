@@ -43,6 +43,8 @@ export function createSupabaseApi(url, key) {
     async resetPin(cid, no) { return fn('roster', { action: 'reset_pin', class_id: cid, student_no: no }) },
 
     async listLessons() { return ok(await sb.from('lessons').select('id,title,tbcl,created_at,updated_at').eq('teacher_id', await uidNow()).order('updated_at', { ascending: false })) },
+    // 已學詞庫：只取每份教案的 vocab 欄位
+    async lessonVocab() { return ok(await sb.from('lessons').select('id,vocab:data->vocab').eq('teacher_id', await uidNow())) },
     async getLesson(id) { return ok(await sb.from('lessons').select('*').eq('id', id).single()) },
     async saveLesson({ id, title, tbcl, data }) {
       const row = { title, tbcl: Number(tbcl) || null, data, updated_at: new Date().toISOString() }
