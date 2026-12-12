@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.env.local
+.env.*.local
+deno.lock
+supabase/.temp/
+supabase/functions/.env
