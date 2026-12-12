@@ -75,6 +75,15 @@ export function createSupabaseApi(url, key) {
       return data?.signedUrl || ''
     },
 
+    async uploadModel(lessonId, key, blob) {
+      // 老師示範音：model/<老師 id>/<教案 id>/…，所有登入的使用者都能播放
+      const me = await uidNow()
+      const ext = blob.type.includes('mp4') ? 'm4a' : 'webm'
+      const path = `model/${me}/${lessonId}/${key}-${Date.now()}.${ext}`
+      ok(await sb.storage.from('audio').upload(path, blob, { contentType: blob.type || 'audio/webm', upsert: false }))
+      return path
+    },
+
     async myAssignments() {
       return ok(await sb.from('assignments').select('*, lesson:lessons(*)').order('created_at', { ascending: false })).filter((a) => a.lesson)
     },

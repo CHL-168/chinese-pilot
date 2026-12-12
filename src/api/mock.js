@@ -192,6 +192,13 @@ export async function createMockApi() {
       const r = { id: uid(), assignment_id: aid, student_id: u.id, item_key: itemKey, item_text: itemText, path, duration, score: null, feedback: null, created_at: now(), scored_at: null }
       db.recordings.push(r); save(); return r
     },
+    async uploadModel(lessonId, key, blob) {
+      const u = need('teacher')
+      const path = `model/${u.id}/${lessonId}/${key}-${Date.now()}.${blob.type.includes('mp4') ? 'm4a' : 'webm'}`
+      const url = await new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(blob) })
+      try { localStorage.setItem(AUDIO + path, url) } catch { memAudio.set(path, url) }
+      return path
+    },
     async logScaffold(aid, kind) {
       const u = me(); if (!u || u.role !== 'student') return
       db.scaffold_events.push({ id: Date.now(), assignment_id: aid, student_id: u.id, kind, created_at: now() }); save()

@@ -4,6 +4,8 @@ import '@tabler/icons-webfont/dist/tabler-icons.min.css'
 import { loadApi } from './api/index.js'
 import { initPlatform } from './platform.js'
 import { initDeck } from './deck.js'
+import { initAudio, textKey } from './audio.js'
+import { initOral } from './oral.js'
 
 {
 /* ---------- icons (Tabler Icons, MIT) ---------- */
@@ -232,7 +234,7 @@ ${learnerBlock()}
 時間不夠時可以合併相鄰步驟，但不可跳過核心步驟${u.type==='dialogue'?'（盲聽、再聽、看文本聽、分層提問、會話結構、平行情境一定要有）':u.type==='reading'?'（略讀、掃讀、精讀、篇章結構、讀後一定要有）':''}。
 
 【要求】
-1. steps：每一步要具體到老師可以照著做。t＝老師做什麼（1–3 句，含教具與做法）；ask＝老師要問的「原話」與預期答案（2–5 組，事實題、推論題、個人題要標明）；s＝學生做什麼；mode＝class／pair／group／solo；min＝分鐘（加總＝${u.min}）；tools＝教具；check＝老師怎麼確認學生學會了。icon 從這些挑：${STEP_ICONS.join(',')}。
+1. steps：每一步要具體到老師可以照著做。t＝老師做什麼（1–3 句，含教具與做法）；ask＝老師要問的「原話」與預期答案（2–5 組）。每題標 type：display＝明知故問（答案在課文、圖片或板書上，老師已知答案，用來確認學生說得出目標詞彙或構式），ref＝索取性問題（問學生自己的經驗、喜好或意見，老師不知道答案，學生要用剛學的構式說自己的事）；同一步驟先 display 再 ref，練習與運用的步驟至少一題 ref；s＝學生做什麼；mode＝class／pair／group／solo；min＝分鐘（加總＝${u.min}）；tools＝教具；check＝老師怎麼確認學生學會了。icon 從這些挑：${STEP_ICONS.join(',')}。
 2. slides：每一步至少一頁投影片，給學生看的（指令短、字大）。kind 只能用：${KINDS.join('、')}。
    ・聽力頁：audio=true（播放課文朗讀），盲聽與再聽時 blind=true（不顯示課文），並用 qs 放大意題或細節題。
    ・顯示課文：usetext=true（自動帶入整段課文，不必重寫）。
@@ -247,7 +249,7 @@ ${learnerBlock()}
 4. quiz：給學習單用的 2–4 題，對應這個模組的步驟。type：mc（選擇）、listen（聽力選擇，say 填要播放的句子，空字串表示播放整段課文）、order（重組，chunks 為打散的詞塊，ans 為完整句子、不含標點）、fill（選詞填空，bank 為詞庫，題目空格用＿＿＿）。skill：${SKILLS.join('／')}。mc／listen／fill 的 ans 要和選項文字完全相同。${u.type==='warm'?'暖身模組 quiz 給空陣列。':''}
 
 【JSON 格式】
-{"steps":[{"name":"步驟名稱","icon":"ear","mode":"class","min":2,"goal":"","t":"","ask":[{"q":"","a":""}],"s":"","tools":"","check":""}],
+{"steps":[{"name":"步驟名稱","icon":"ear","mode":"class","min":2,"goal":"","t":"","ask":[{"q":"","a":"","type":"display"}],"s":"","tools":"","check":""}],
 "slides":[{"kind":"listen","step":"所屬步驟名稱","icon":"ear","title":"","audio":true,"blind":true,"usetext":false,"lines":[{"zh":"","py":"","tr":""}],"words":[""],"qs":[{"q":"","a":""}],"moves":[{"label":"","zh":""}],"items":[""],"form":"","prompt":"給學生的指令","mode":"class","min":2,"note":"","why":"","ped":["${u.ped[0]||S.peds[0]}"]}],
 "acts":[{"name":"","ped":[""],"why":"","group":"兩人一組","min":10,"goal":"","steps":[""],"cards":[{"role":"A　角色","text":""}],"output":""}],
 "quiz":[{"type":"mc","ped":[""],"skill":"","q":"","say":"","opts":[""],"chunks":[""],"bank":[""],"ans":"","why":"解析"}]}
@@ -288,13 +290,62 @@ function normCore(L,peds){
 }
 function normUnit(R,u){
   const mode=m=>MODES[m]?m:'class';
-  return{steps:A(R.steps).map(x=>({name:s(x.name),icon:icn(s(x.icon),MODS[u.type].icon),mode:mode(x.mode),min:Number(x.min)||0,goal:s(x.goal),t:s(x.t),ask:A(x.ask).map(a=>({q:s(a.q),a:s(a.a)})).filter(a=>a.q),s:s(x.s),tools:s(x.tools),check:s(x.check)})).filter(x=>x.name),
+  return{steps:A(R.steps).map(x=>({name:s(x.name),icon:icn(s(x.icon),MODS[u.type].icon),mode:mode(x.mode),min:Number(x.min)||0,goal:s(x.goal),t:s(x.t),ask:A(x.ask).map(a=>({q:s(a.q),a:s(a.a),type:a.type==='ref'?'ref':a.type==='display'?'display':''})).filter(a=>a.q),s:s(x.s),tools:s(x.tools),check:s(x.check)})).filter(x=>x.name),
     slides:A(R.slides).map(x=>({kind:KINDS.includes(x.kind)?x.kind:'practice',step:s(x.step),icon:icn(s(x.icon),MODS[u.type].icon),title:s(x.title),audio:!!x.audio,blind:!!x.blind,usetext:!!x.usetext,
       lines:A(x.lines).map(l=>({zh:s(l.zh),py:s(l.py),tr:s(l.tr)})).filter(l=>l.zh),words:A(x.words).map(s).filter(Boolean),qs:A(x.qs).map(q=>({q:s(q.q),a:s(q.a)})).filter(q=>q.q),
       moves:A(x.moves).map(m=>({label:s(m.label),zh:s(m.zh)})).filter(m=>m.label||m.zh),items:A(x.items).map(s).filter(Boolean),form:s(x.form),prompt:s(x.prompt),mode:mode(x.mode),min:Number(x.min)||0,note:s(x.note),why:s(x.why),ped:pk(x.ped,u.ped)})),
     acts:A(R.acts).map(a=>({name:s(a.name),ped:pk(a.ped,u.ped),why:s(a.why),group:s(a.group),min:Number(a.min)||0,goal:s(a.goal),steps:A(a.steps).map(s).filter(Boolean),cards:A(a.cards).map(c=>({role:s(c.role),text:s(c.text)})).filter(c=>c.text),output:s(a.output)})).filter(a=>a.name),
     quiz:A(R.quiz).map(q=>({type:['mc','order','fill','listen'].includes(q.type)?q.type:'mc',ped:pk(q.ped,u.ped),skill:SKILLS.includes(s(q.skill))?s(q.skill):'句型',q:s(q.q),say:s(q.say),opts:A(q.opts).map(s).filter(Boolean),chunks:A(q.chunks).map(s).filter(Boolean),bank:A(q.bank).map(s).filter(Boolean),ans:s(q.ans),why:s(q.why)}))
       .filter(q=>q.ans&&(q.type!=='order'||q.chunks.length>1)&&(q.type==='order'||(q.type==='fill'?q.bank.length>1:q.opts.length>1)))};
+}
+
+/* ---------- [平台] 情境線條圖與看圖提問 ---------- */
+const SCENE_TYPES=['vocab','dialogue','reading','cx','comm'];
+function scenePrompt(L,u){
+  const core={tbcl:L.tbcl,title:L.title,vocab:L.vocab.map(v=>`${v.w}（${v.py}）`),cx:L.cx.map(c=>c.form+'：'+c.meaning),text:L.text.lines.slice(0,12).map(l=>(l.sp?l.sp+'：':'')+l.zh)};
+  return `你是資深的臺灣華語教學（TCFL）老師。請為下面這個教學模組設計一張「情境線條圖」，以及老師看著圖向全班提問的問題，讓學生用剛學的詞彙與構式回答。只回覆一個 JSON 物件。
+
+【學生】TBCL 第 ${L.tbcl} 級；全部用繁體中文、臺灣用語；用詞不可超出程度太多。
+【整堂課】${JSON.stringify(core)}
+【這個模組】${MODS[u.type].name}・${u.title}；目標：${u.goal}
+
+【要求】
+1. place：情境地點（例：市集、咖啡店、教室）；placeIcon 從圖示清單挑一個。
+2. items：畫面上的 4–8 個人或東西。icon 一定要從圖示清單挑（人物用 man、woman、mood-kid、old、user 等）；label＝中文名稱，盡量用本課生詞；tag＝畫面上看得到的小標示（價錢、數量、時間、地點等，沒有就空白）——明知故問會用到的資訊一定要寫進 tag，學生才看得到；say＝人物說的話（只有人物需要，可空白）。
+3. qs：5–6 題，順序是先「明知故問」再「索取性問題」。
+   ・type=display（明知故問，2–3 題）：答案就在圖上（名稱、價錢、比較、位置），老師明知答案，用來確認學生能用目標詞彙或構式說出來。
+   ・type=ref（索取性問題，2–3 題）：問學生自己的經驗、喜好或意見，老師不知道答案，學生要用同樣的構式說自己的事。
+   ・每題：q＝老師的原話（短、口語）；a＝用目標構式的參考答案（ref 題給句型示範，例：「我覺得……比……便宜，因為……」）；target＝這題練習的生詞或構式（照整堂課 vocab 的詞或 cx 的公式）。
+圖示清單：${CONTENT_ICONS.join(',')}
+
+【JSON 格式】
+{"scene":{"place":"","placeIcon":"building-store","items":[{"icon":"apple","label":"蘋果","tag":"一斤 60 元","say":""}],"qs":[{"type":"display","q":"","a":"","target":""}]}}
+只回覆 JSON。`;
+}
+function normScene(R){
+  const x=R&&(R.scene||R);if(!x||typeof x!=='object')return null;
+  const items=A(x.items).map(it=>({icon:icn(s(it.icon),'photo'),label:s(it.label),tag:s(it.tag),say:s(it.say)})).filter(it=>it.label).slice(0,8);
+  const qs=A(x.qs).map(q=>({type:q.type==='ref'?'ref':'display',q:s(q.q),a:s(q.a),target:s(q.target)})).filter(q=>q.q).slice(0,8);
+  if(items.length<2||!qs.length)return null;
+  qs.sort((a,b)=>(a.type==='ref')-(b.type==='ref'));
+  return{place:s(x.place)||'情境',icon:icn(s(x.placeIcon||x.icon),'map-pin'),items,qs};
+}
+function mockScene(L){ // 預覽模式：不呼叫 AI，用生詞拼出簡單情境
+  const v=L.vocab.slice(0,6);if(v.length<2)return null;
+  const cx=L.cx[0];
+  return{place:L.title.replace(/^第.+?課\s*/,'')||'情境',icon:'map-pin',items:v.map(x=>({icon:x.icon||'photo',label:x.w,tag:'',say:''})),
+    qs:[{type:'display',q:'這是什麼？',a:`這是${v[0].w}。`,target:v[0].w},{type:'display',q:`哪一個是「${v[1].w}」？`,a:`這個是${v[1].w}。`,target:v[1].w},
+      {type:'ref',q:`你喜歡${v[0].w}嗎？為什麼？`,a:`我喜歡／不喜歡${v[0].w}，因為……`,target:v[0].w},...(cx?[{type:'ref',q:`請用「${cx.form.replace(/\s/g,'')}」說一說你自己的事。`,a:cx.ex?.[0]?.zh||'',target:cx.form}]:[])]};
+}
+async function genScene(L,u,signal){
+  if(api.mode==='mock')return mockScene(L);
+  return normScene(await callAI(scenePrompt(L,u),[],null,signal,'unit'));
+}
+async function addScene(ui){
+  const L=S.lesson,u=L.units[ui];if(!u)return;
+  toast('正在設計情境圖與提問…',15000);
+  try{const sc=await genScene(L,u);if(!sc)throw{code:'invalid_json'};u.scene=sc;await P.persist(L);S.slides=flatSlides();const j=S.slides.findIndex(x=>x.kind==='scene'&&x.u===ui);if(j>=0)S.slide=j;renderSlides();renderPlan();toast('已加入情境提問頁')}
+  catch(e){toast(errMsg(e),6000)}
 }
 
 /* ---------- generate ---------- */
@@ -323,6 +374,8 @@ async function generate(){
       catch(e){if(sig.aborted)throw e;u.state='fail';u.err=errMsg(e);items[i+1].st='fail'}
       ovList(items);
     }));
+    const sc=L.units.filter(u=>u.state==='ok'&&SCENE_TYPES.includes(u.type)); // [平台] 情境線條圖
+    if(sc.length){$('ovNote').textContent='設計情境圖與看圖提問…';await Promise.all(sc.map(async u=>{try{u.scene=await genScene(L,u,sig)}catch(e){if(sig.aborted)throw e}}))}
     const fails=L.units.filter(u=>u.state==='fail').length;
     L.id='L'+Date.now().toString(36);L.at=Date.now();
     S.lesson=L;S.ans={};S.cando={};S.slide=0;store.set('hybkt2_last',L);addHist(L);
@@ -348,7 +401,7 @@ async function regenUnit(i,extra=''){
 const pedTags=a=>(a||[]).map(k=>`<span class="tag ${k}">${PED[k].name}</span>`).join('');
 const modeTag=m=>`<span class="mode">${ic(MODES[m][1])}${MODES[m][0]}</span>`;
 const flatSlides=()=>{const L=S.lesson;const out=[{kind:'cover',icon:'school',title:L.title,lines:[],words:[],qs:[],moves:[],items:[],ped:L.peds,note:L.summary,why:'開場說明本課目標與成果。',u:-1,step:'',mode:'class',min:0,prompt:''}];
-  L.units.forEach((u,ui)=>u.slides.forEach(x=>out.push({...x,u:ui})));return out};
+  L.units.forEach((u,ui)=>{u.slides.forEach(x=>out.push({...x,u:ui}));if(u.scene)out.push({kind:'scene',u:ui,scene:u.scene,step:'情境提問',icon:u.scene.icon,title:`看圖說說：${u.scene.place}`,lines:[],words:[],qs:[],moves:[],items:[],ped:u.ped,mode:'class',min:0,prompt:'',note:'先問明知故問的問題（答案在圖上），確認學生說得出目標詞彙和構式；再問索取性問題，請學生用同樣的構式說自己的事。可以按「遮詞語」讓學生自己說出名稱。',why:'展示性問題練形式，參考性問題引出真實溝通（Long & Sato, 1983）。'})});return out};
 const flatQuiz=()=>S.lesson.units.flatMap((u,ui)=>u.quiz.map((q,qi)=>({...q,u:ui,qi,key:`u${ui}q${qi}`})));
 function showOut(){
   if(!S.lesson)return;P.hideViews();
@@ -384,6 +437,9 @@ const trOf=zh=>{const L=S.lesson,k=clean(zh);for(const l of L.text.lines)if(clea
 const trBlock=t=>S.showTr&&t?`<span class="trl">${esc(t)}</span>`:'';
 const vocabOf=w=>S.lesson.vocab.find(v=>v.w===w);
 function formHtml(f){return String(f).split(/[＋+]/).map(p=>p.trim()).filter(Boolean).map(p=>{const m=p.match(/^[［\[](.+)[］\]]$/);return m?`<span class="slot">${esc(m[1])}</span>`:`<span>${esc(p)}</span>`}).join('<span class="plus">＋</span>')}
+function sceneHtml(sc){
+  return `<div class="scene ${S.hideLbl?'nolbl':''}"><div class="sc-items n${sc.items.length}">${sc.items.map(it=>`<button type="button" class="sc-it" data-say="${esc(it.label)}"><span class="sc-ic">${ic(it.icon)}</span>${it.say?`<span class="sc-bub">${esc(it.say)}</span>`:''}<b class="sc-l">${esc(it.label)}</b>${it.tag?`<span class="sc-tag">${esc(it.tag)}</span>`:''}</button>`).join('')}</div><div class="sc-ground"></div></div>`;
+}
 function slideHtml(x,i,n){
   const L=S.lesson,u=L.units[x.u];
   const head=`<div class="ph"><span style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${u?`<span class="tag gray">${ic(MODS[u.type].icon)}${MODS[u.type].name}</span>`:''}${x.step?`<span>${esc(x.step)}</span>`:''}</span><span>${i+1} / ${n}</span></div>`;
@@ -396,6 +452,7 @@ function slideHtml(x,i,n){
   if(x.moves.length)b+=`<div class="moves">${x.moves.map((m,j)=>`<div class="mv"><small>${j+1}. ${esc(m.label)}</small><span>${esc(m.zh)}</span></div>`).join('')}</div>`;
   if(x.qs.length)b+=`<ol class="qs">${x.qs.map((q,j)=>`<li>${j+1}. ${esc(q.q)}${q.a?`<span class="a">${esc(q.a)}</span>`:''}</li>`).join('')}</ol>`;
   if(x.items.length)b+=`<ul>${x.items.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`;
+  if(x.scene)b+=sceneHtml(x.scene);
   if(x.prompt)b+=`<div class="prompt">${ic(MODES[x.mode]?MODES[x.mode][1]:'hand-finger')}<span>${esc(x.prompt)}</span></div>`;
   const foot=x.kind!=='cover'?`<div class="foot">${MODES[x.mode]?`<span>${ic(MODES[x.mode][1])}${MODES[x.mode][0]}</span>`:''}${x.min?`<span>${ic('clock-hour-4')}${x.min} 分</span>`:''}</div>`:'';
   return `<article class="slide ${x.kind==='cover'?'cover':''}" data-i="${i}">${head}<div class="ttl">${ic(x.icon||'school')}<h3>${esc(x.title)}</h3></div>${b}${foot}${x.qs.some(q=>q.a)?`<button type="button" class="btn sm ansbtn" data-ans="${i}">答案</button>`:''}</article>`;
@@ -452,7 +509,7 @@ function renderSheet(){
   groups.forEach(([k,a])=>{h+=`<div class="blk"><h3>${ic(SKICON[k])}${k==='聽'?'聽力':k==='讀'?'閱讀理解':k}練習</h3>${a.map(([q,i])=>quizHtml(q,i)).join('')}</div>`});
   if(L.cando.length)h+=`<div class="blk"><h3>${ic('list-check')}自我檢核</h3><div class="cando">${L.cando.map((c,i)=>`<div class="cd"><span>${esc(c)}</span><div class="lv">${['還不會','有點會','我會了'].map((t,j)=>`<button type="button" data-cd="${i}" data-v="${j}" aria-pressed="${S.cando[i]===j}">${t}</button>`).join('')}</div></div>`).join('')}</div></div>`;
   if(L.rubric.length)h+=`<div class="blk"><h3>${ic('clipboard-text')}任務表現規準（老師評分用）</h3><table class="rub"><thead><tr><th>規準</th><th>優</th><th>可</th><th>待加強</th></tr></thead><tbody>${L.rubric.map(r=>`<tr><td data-l="規準"><b>${esc(r.c)}</b></td>${['優','可','待加強'].map((t,j)=>`<td data-l="${t}">${esc(r.lv[j]||'')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-  $('sheet').innerHTML=h;updScore();
+  $('sheet').innerHTML=h;O.sheetExtras();markModel($('sheet'));updScore();
 }
 function quizHtml(q,i){
   const a=S.ans[i],done=a&&a.done;let body='';if(a&&a.wait)return `<div class="q" data-qi="${i}"><div class="qh"><span class="qn">${i+1}.</span><span class="qt">${esc(q.q)}</span></div><p class="small">${ic('clock-hour-4')} 送出中…</p></div>`;
@@ -525,15 +582,23 @@ function boost(){
 }
 
 /* ---------- speech ---------- */
+function markModel(root){const L=S.lesson;if(!root||!L)return;root.querySelectorAll('[data-say]').forEach(el=>el.classList.toggle('hasm',!!AU.modelPath(L,el.dataset.say)))}
 function voices(){try{const v=speechSynthesis.getVoices();const tw=v.filter(x=>/zh[-_]TW/i.test(x.lang));return tw.length?tw:v.filter(x=>/^zh/i.test(x.lang))}catch(e){return[]}}
-let playing=null;
-function speakLines(lines,btn){
-  try{if(!('speechSynthesis' in window))return toast('這個瀏覽器不支援朗讀');
-    speechSynthesis.cancel();if(playing===btn&&btn){playing=null;setPlay(btn,false);return}
-    if(playing)setPlay(playing,false);playing=btn||null;const vs=voices();const spk=[...new Set(lines.map(l=>l.sp||''))];
-    lines.forEach((l,k)=>{const u=new SpeechSynthesisUtterance(l.zh);u.lang='zh-TW';u.rate=S.slow?.7:.92;const vi=spk.indexOf(l.sp||'');if(vs.length)u.voice=vs[vi%vs.length];if(spk.length>1&&vs.length<2)u.pitch=vi%2?1.25:.9;
-      if(k===lines.length-1)u.onend=u.onerror=()=>{if(playing===btn){playing=null;btn&&setPlay(btn,false)}};speechSynthesis.speak(u)});
-    btn&&setPlay(btn,true)}catch(e){toast('無法朗讀')}
+let playing=null,playTok=0;
+function stopSpeak(){playTok++;try{speechSynthesis.cancel()}catch(e){}AU.stop();if(playing){setPlay(playing,false);playing=null}}
+function tts(l,vs,spk){return new Promise(ok=>{
+  if(!('speechSynthesis' in window)){toast('這個瀏覽器不支援朗讀');return ok()}
+  const u=new SpeechSynthesisUtterance(l.zh);u.lang='zh-TW';u.rate=S.slow?.7:.92;const vi=spk.indexOf(l.sp||'');if(vs.length)u.voice=vs[vi%vs.length];if(spk.length>1&&vs.length<2)u.pitch=vi%2?1.25:.9;
+  const t=setTimeout(ok,1500+String(l.zh).length*450/(S.slow?.7:.92));u.onend=u.onerror=()=>{clearTimeout(t);ok()};speechSynthesis.speak(u)})}
+async function speakLines(lines,btn){
+  // [平台] 有老師示範音就播示範音，沒有才用系統語音
+  if(playing===btn&&btn){stopSpeak();return}
+  stopSpeak();const tok=++playTok;playing=btn||null;btn&&setPlay(btn,true);
+  const vs=voices();const spk=[...new Set(lines.map(l=>l.sp||''))];
+  for(const l of lines){if(tok!==playTok)return;const path=AU.modelPath(S.lesson,l.zh);
+    if(path){try{await AU.playPath(path,S.slow?.75:1);continue}catch(e){}}
+    if(tok!==playTok)return;await tts(l,vs,spk)}
+  if(tok===playTok&&playing===btn){playing=null;btn&&setPlay(btn,false)}
 }
 function setPlay(btn,on){if(!btn.isConnected)return;btn.innerHTML=btn.innerHTML.replace(/<svg[\s\S]*?<\/svg>/,ic(on?'player-stop':'player-play'))}
 const say=t=>speakLines([{zh:t}],null);
@@ -641,8 +706,11 @@ $('copyPlan').addEventListener('click',async()=>{try{await navigator.clipboard.w
 
 /* ---------- init ---------- */
 // [平台] 先登入：老師看到備課與班級，學生看到老師派的課
+if(import.meta.env.DEV)window.__S=S; // 開發測試用
+const AU=initAudio({$,esc,ic,toast,getApi:()=>api});
 const P=initPlatform({S,$,esc,ic,toast,store,MODS,PED,SKILLS,TBCL,clean,paintIcons,showOut,showPrep,showHome,selTab,renderSheet,rerenderQ,updScore,flatQuiz,addHist,getDemo:()=>DEMO,getApi:()=>api,bankWords});
-const D=initDeck({S,$,esc,ic,toast,MODS,MODES,PED,pedTags,slideHtml,speakLines,say,vocabOf,renderSheet,P});
+const D=initDeck({S,$,esc,ic,toast,MODS,MODES,PED,pedTags,slideHtml,speakLines,say,vocabOf,renderSheet,P,AU,markModel,addScene,SCENE_TYPES,stopSpeak});
+const O=initOral({S,$,esc,ic,toast,AU,P,textKey,getApi:()=>api,renderSheet,renderSlides:()=>D.render(),flatQuiz});
 function renderSlides(){D.render()}
 function goSlide(i){D.go(i)}
 function updNote(){D.note()}

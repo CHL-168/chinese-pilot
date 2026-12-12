@@ -26,6 +26,58 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .hide{display:none!important}
 .ico{display:inline-block;width:20px;height:20px;font-size:20px;line-height:1;flex:none;vertical-align:middle;font-style:normal;text-align:center}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* [平台] 上課畫面精簡、情境圖、錄音 */
+.sumbox{margin:2px 0 10px}.sumbox summary{cursor:pointer;color:var(--mute);font-size:14px;padding:4px 0;width:max-content}.sumbox[open] summary{margin-bottom:6px}
+.keys2 .key.go{background:var(--qing);color:#fff;border-color:var(--qing)}.keys2 .key.go.on{background:var(--zhu);border-color:var(--zhu)}
+.morebar{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px;border:1px dashed var(--line);border-radius:12px;background:var(--card)}
+.morebar label{display:inline-flex;align-items:center;gap:4px}.morebar input{width:56px;min-height:36px;border:1px solid var(--line);border-radius:8px;padding:0 6px}
+.recbar{grid-column:1/-1;display:flex;gap:10px;align-items:center;padding:8px 12px;border-radius:12px;background:var(--zsoft);font-size:14px}.recbar>.ico{color:var(--zhu);flex:none}
+.key.reckey{background:var(--zhu)!important;color:#fff!important;border-color:var(--zhu)!important}
+body.recmode #t-slides [data-say],body.recmode #qcard [data-say],body.recmode #sheet [data-say]{outline:2px dashed var(--zhu);outline-offset:2px;cursor:copy}
+[data-say].hasm{position:relative}[data-say].hasm::after{content:"";position:absolute;top:2px;right:2px;width:8px;height:8px;border-radius:50%;background:var(--zhu)}
+.qc-t{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:2px 0 4px}
+.qtype{font-size:13px;font-weight:700;padding:2px 10px;border-radius:999px;background:var(--qsoft);color:var(--qing)}.qtype.ref{background:var(--zsoft);color:var(--zhu)}
+.qtarget{font-size:13px;color:var(--mute)}
+.qc-say{all:unset;cursor:pointer;display:inline}.qc-say:focus-visible{outline:2px solid var(--qing)}
+.tg-add{display:flex;align-items:center;gap:4px;margin:4px 0 2px 30px;border:1px dashed var(--line);background:none;border-radius:8px;padding:4px 8px;font-size:13px;color:var(--qing)}
+/* 情境線條圖：用線條圖示組成 */
+.slide .scene{flex:1;display:flex;flex-direction:column;justify-content:flex-end;min-height:0;border:1.5px solid var(--line);border-radius:2cqw;padding:2cqw 2cqw 0;background:repeating-linear-gradient(0deg,transparent 0 3cqw,rgba(31,111,120,.035) 3cqw calc(3cqw + 1px))}
+.sc-items{display:flex;flex-wrap:wrap;justify-content:space-around;align-items:flex-end;gap:2cqw 1.5cqw}
+.sc-it{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:.4cqw;min-width:11cqw;max-width:18cqw;text-align:center;position:relative;padding:.6cqw;border-radius:1.2cqw}
+.sc-it:hover,.sc-it:focus-visible{background:var(--qsoft)}
+.tag.red{background:var(--zsoft);color:var(--zhu)}
+.sc-ic .ico{font-size:max(40px,8.5cqw);width:auto;height:auto;color:var(--ink);stroke-width:1.2}
+.sc-items:is(.n2,.n3,.n4,.n5) .sc-ic .ico{font-size:max(44px,11cqw)}
+.sc-items.n7 .sc-ic .ico,.sc-items.n8 .sc-ic .ico{font-size:max(34px,7cqw)}
+.sc-l{font-family:"LXGW WenKai TC",serif;font-size:max(15px,2.7cqw);line-height:1.2}
+.scene.nolbl .sc-l{visibility:hidden}
+.sc-tag{font-size:max(12px,1.9cqw);padding:.2cqw 1cqw;border:1.5px solid var(--zhu);color:var(--zhu);border-radius:.8cqw;background:var(--card);white-space:nowrap}
+.sc-bub{position:absolute;bottom:100%;left:50%;transform:translate(-50%,-.5cqw);background:var(--card);border:1.5px solid var(--ink);border-radius:1.2cqw;padding:.4cqw 1cqw;font-size:max(11px,1.7cqw);line-height:1.3;width:max-content;max-width:min(17cqw,100%);white-space:normal;text-align:left}
+.sc-items{margin-top:9cqw}
+.sc-ground{height:0;border-top:2px solid var(--ink);margin:1.2cqw -2cqw 0}
+/* 錄音視窗 */
+.recdlg{position:fixed;inset:0;z-index:80;background:rgba(15,23,24,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+.rd-in{background:var(--card);border-radius:18px;padding:16px;width:min(520px,100%);box-shadow:0 20px 60px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:10px}
+.rd-h{display:flex;gap:8px;align-items:center}.rd-h b{flex:1}.rd-t{font-size:22px;line-height:1.4;padding:8px 12px;background:var(--qsoft);border-radius:10px}
+.rd-b{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.rd-b audio{flex:1;min-width:200px}
+.btn.rd-rec{background:var(--zhu);color:#fff;border-color:var(--zhu);min-height:48px;padding:0 18px}.btn.rd-rec.on{background:var(--ink);border-color:var(--ink)}
+.rd-f{display:flex;gap:8px;align-items:center;justify-content:space-between}.rd-act{display:flex;gap:6px}
+/* 學生口說 */
+.mic2{border:1px solid var(--line);background:var(--card);border-radius:50%;width:38px;height:38px;display:inline-flex;align-items:center;justify-content:center;color:var(--zhu);flex:none}.mic2.done{background:var(--qsoft);color:var(--qing)}
+.line .mic2{grid-column:-2;justify-self:center;margin-top:4px}
+body.student #dlKey{display:none!important}
+.orec{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.orec-h{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.orec-q{font-size:17px;line-height:1.5}
+.btn.done{background:var(--qsoft);color:var(--qing)}
+.ofb{display:flex;gap:6px;font-size:14px;background:var(--zsoft);border-radius:10px;padding:6px 10px}
+.oit{display:grid;grid-template-columns:120px 1fr;gap:6px;padding:8px 0;border-bottom:1px solid var(--line)}.oit textarea{grid-column:2}.oit input{grid-column:2}.oit [data-odel]{grid-column:1;grid-row:2;align-self:start;width:max-content}
+.oit .in,.rcp .in{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--card);font-size:15px}
+.chk{display:flex;gap:8px;align-items:center;margin:6px 0}
+.rc{border:1px solid var(--line);background:var(--card);border-radius:8px;min-width:34px;min-height:30px;display:inline-flex;align-items:center;justify-content:center;gap:2px;color:var(--qing)}.rc.scored{background:var(--qsoft)}.rc small{font-size:11px}
+.rcp{border:1px solid var(--qing);border-radius:14px;padding:12px;margin-top:10px;display:flex;flex-direction:column;gap:8px}.rcp audio{width:100%}.rcp-h{display:flex;gap:10px;align-items:center}.rcp-t{font-size:19px}
+.lvrow{display:flex;gap:14px}.lvpick{display:inline-flex;gap:4px;align-items:center;font-weight:600}
+@media(max-width:600px){.oit{grid-template-columns:1fr}.oit textarea,.oit input,.oit [data-odel]{grid-column:1;grid-row:auto}}
 </style>
 </head>
 <body>
@@ -304,9 +356,8 @@ details.adv summary::after{content:"＋";color:var(--mute)}details.adv[open] sum
     <p class="sample hide" id="sampleNote">示範內容，供預覽版面用</p>
     <div class="meta" id="oMeta"></div>
     <h1 class="kai" id="oTitle"></h1>
-    <p class="sumtxt" id="oSum"></p>
-    <div class="modline" id="oMods"></div>
-    <div class="tools" id="tRow"><button class="btn sm pri" type="button" id="pubBtn"><span data-ic="speakerphone"></span>發佈給學生</button><button class="btn sm" type="button" id="stuPrev"><span data-ic="eye"></span>學生畫面預覽</button></div>
+    <details class="sumbox"><summary>課程說明與教學模組</summary><p class="sumtxt" id="oSum"></p><div class="modline" id="oMods"></div></details>
+    <div class="tools" id="tRow"><button class="btn sm" type="button" id="pubBtn"><span data-ic="speakerphone"></span>發佈給學生</button><button class="btn sm" type="button" id="stuPrev"><span data-ic="eye"></span>學生畫面預覽</button></div>
     <div class="tools hide asgrow" id="asgRow"></div>
   </div>
   <nav class="tabs" role="tablist" id="tabs">

@@ -3,30 +3,39 @@
 // 投影片內容仍由原作的 slideHtml() 產生
 
 export function initDeck(ctx) {
-  const { S, $, esc, ic, toast, MODS, MODES, PED, slideHtml, speakLines, P } = ctx
+  const { S, $, esc, ic, toast, MODS, MODES, PED, slideHtml, speakLines, P, AU, markModel, addScene, SCENE_TYPES, stopSpeak } = ctx
   const D = {}
-  const st = { toc: window.matchMedia('(max-width:900px)').matches ? false : localStorage.getItem('hb-toc') !== '0', ask: true, qi: {}, showA: false, pick: '', proj: false }
+  const st = { toc: window.matchMedia('(max-width:900px)').matches ? false : localStorage.getItem('hb-toc') !== '0', ask: true, qi: {}, showA: false, pick: '', proj: false, more: false }
   S.showTr = localStorage.getItem('hb-tr') === '1'
   const isT = () => S.teacher && !S.stuPrev
   const deck = $('deck')
 
   // ---------- 功能鍵 ----------
+  // 上課時常用的鍵放外面，其餘收進「更多」，畫面保持簡潔
   const KEYS = [
-    // [id, 圖示, 名稱, 老師專用, 快捷鍵]
-    ['toc', 'layout-list', '目錄', 0, ''],
-    ['py', 'abc', '拼音', 0, 'P'],
-    ['tr', 'language', '翻譯', 0, 'T'],
-    ['slow', 'volume', '慢速', 0, ''],
-    ['play', 'player-play', '朗讀', 0, ''],
-    ['ask', 'help-circle', '提問', 1, 'Q'],
-    ['ans', 'eye', '答案', 1, 'A'],
-    ['pick', 'dice', '抽學號', 1, 'R'],
-    ['proj', 'maximize', '投影', 1, 'F'],
+    // [id, 圖示, 名稱, 誰看得到（0 全部／1 老師／2 學生）, 快捷鍵, 放在「更多」裡（老師）]
+    ['toc', 'layout-list', '目錄', 0, '', 0],
+    ['ask', 'help-circle', '提問', 1, 'Q', 0],
+    ['ans', 'eye', '答案', 1, 'A', 0],
+    ['pick', 'dice', '抽學號', 1, 'R', 0],
+    ['lbl', 'eye-off', '遮詞語', 1, 'H', 0],
+    ['play', 'player-play', '朗讀', 0, '', 0],
+    ['py', 'abc', '拼音', 0, 'P', 1],
+    ['tr', 'language', '翻譯', 0, 'T', 1],
+    ['slow', 'volume', '慢速', 0, '', 1],
+    ['rec', 'microphone', '錄示範音', 1, '', 1],
   ]
-  const on = { toc: () => st.toc, py: () => S.showPy, tr: () => S.showTr, slow: () => S.slow, ask: () => st.ask, ans: () => st.showA, proj: () => st.proj }
+  const on = { toc: () => st.toc, py: () => S.showPy, tr: () => S.showTr, slow: () => S.slow, ask: () => st.ask, ans: () => st.showA, lbl: () => !!S.hideLbl, rec: () => !!S.recMode, more: () => st.more }
+  const keyHtml = ([id, icon, name, , key]) => `<button type="button" class="key ${id === 'rec' && S.recMode ? 'reckey' : ''}" data-k="${id}" ${on[id] ? `aria-pressed="${!!on[id]()}"` : ''} title="${name}${key ? `（鍵盤 ${key}）` : ''}">${ic(icon)}<span>${name}</span></button>`
   function bar() {
-    $('deckbar').innerHTML = `<div class="keys">${KEYS.filter((k) => !k[3] || isT()).map(([id, icon, name, , key]) => `<button type="button" class="key" data-k="${id}" ${on[id] ? `aria-pressed="${!!on[id]()}"` : ''} title="${name}${key ? `（鍵盤 ${key}）` : ''}">${ic(icon)}<span>${name}</span></button>`).join('')}</div>
-    ${isT() ? `<div class="keys2"><label class="small" title="抽學號的範圍">學號 1–<input type="number" id="pickN" min="2" max="60" value="${esc(localStorage.getItem('hb-pickn') || '20')}"></label><button type="button" class="key sm" id="dlDeck2" title="下載成單一 HTML 檔，離線放映">${ic('download')}<span>下載</span></button></div>` : ''}`
+    const t = isT(); const x = S.slides[S.slide]
+    const vis = KEYS.filter((k) => (k[3] === 0 || (k[3] === 1 && t)) && (k[0] !== 'lbl' || (x && x.kind === 'scene')))
+    const main = t ? vis.filter((k) => !k[5]) : vis
+    const more = t ? vis.filter((k) => k[5]) : []
+    $('deckbar').innerHTML = `<div class="keys">${main.map(keyHtml).join('')}${t ? `<button type="button" class="key" data-k="more" aria-pressed="${st.more}" aria-expanded="${st.more}">${ic('settings')}<span>更多</span></button>` : ''}</div>
+    ${t ? `<div class="keys2"><button type="button" class="key go ${st.proj ? 'on' : ''}" data-k="proj" title="全螢幕上課（鍵盤 F，Esc 結束）">${ic(st.proj ? 'x' : 'presentation')}<span>${st.proj ? '結束上課' : '開始上課'}</span></button></div>` : ''}
+    ${t && st.more ? `<div class="morebar">${more.map(keyHtml).join('')}<label class="small" title="抽學號的範圍">學號 1–<input type="number" id="pickN" min="2" max="60" value="${esc(localStorage.getItem('hb-pickn') || '20')}"></label><button type="button" class="key sm" id="dlDeck2" title="下載成單一 HTML 檔，離線放映">${ic('download')}<span>下載簡報</span></button></div>` : ''}
+    ${t && S.recMode ? `<div class="recbar">${ic('microphone')}<span><b>錄示範音：</b>點投影片、提問卡或學習單上的句子、生詞、提問，就能錄您的聲音。錄好的會出現小紅點，上課朗讀時播放您的錄音。</span><button type="button" class="btn sm" data-k="rec">完成</button></div>` : ''}`
   }
   $('deckbar').addEventListener('click', (e) => {
     const b = e.target.closest('[data-k]'); if (b) return press(b.dataset.k)
@@ -43,11 +52,14 @@ export function initDeck(ctx) {
     else if (k === 'ans') st.showA = !st.showA
     else if (k === 'pick') return pick()
     else if (k === 'proj') return proj(!st.proj)
+    else if (k === 'more') st.more = !st.more
+    else if (k === 'lbl') S.hideLbl = !S.hideLbl
+    else if (k === 'rec') { S.recMode = !S.recMode; document.body.classList.toggle('recmode', S.recMode); stopSpeak && stopSpeak(); ctx.renderSheet && ctx.renderSheet() }
     D.render()
   }
   function play() {
     const x = S.slides[S.slide]; if (!x) return
-    const lines = x.lines.length && !x.usetext && x.kind !== 'listen' ? x.lines : x.usetext || x.audio ? S.lesson.text.lines : x.words.length ? x.words.map((w) => ({ zh: w })) : x.qs.length ? x.qs.map((q) => ({ zh: q.q })) : [{ zh: x.title }]
+    const lines = x.scene ? x.scene.items.map((it) => ({ zh: it.label })) : x.lines.length && !x.usetext && x.kind !== 'listen' ? x.lines : x.usetext || x.audio ? S.lesson.text.lines : x.words.length ? x.words.map((w) => ({ zh: w })) : x.qs.length ? x.qs.map((q) => ({ zh: q.q })) : [{ zh: x.title }]
     speakLines(lines, null)
   }
   function pick() {
@@ -81,15 +93,15 @@ export function initDeck(ctx) {
     return out
   }
   function toc() {
-    const cur = S.slide
+    const cur = S.slide; const L = S.lesson
     $('toc').innerHTML = `<div class="toc-h">${ic('layout-list')}<b>主題目錄</b></div>${groups().map((g) => {
       const here = cur >= g.first && cur <= g.last
       return `<div class="tg ${here ? 'here' : ''}"><button type="button" class="tg-h" data-go="${g.first}">${ic(g.icon)}<span><b>${esc(g.name)}</b>${g.u >= 0 && g.title !== g.name ? `<small>${esc(g.title)}</small>` : ''}</span>${g.min ? `<em>${g.min}′</em>` : ''}</button>
-      ${g.steps.length > 1 || (g.steps.length && g.u >= 0) ? `<ol>${g.steps.map((s, j) => { const nx = g.steps[j + 1]; const act = cur >= s.first && cur < (nx ? nx.first : g.last + 1); return `<li><button type="button" data-go="${s.first}" class="${act ? 'on' : ''}">${esc(s.name)}</button></li>` }).join('')}</ol>` : ''}</div>`
+      ${g.steps.length > 1 || (g.steps.length && g.u >= 0) ? `<ol>${g.steps.map((s, j) => { const nx = g.steps[j + 1]; const act = cur >= s.first && cur < (nx ? nx.first : g.last + 1); return `<li><button type="button" data-go="${s.first}" class="${act ? 'on' : ''}">${esc(s.name)}</button></li>` }).join('')}</ol>` : ''}${isT() && g.u >= 0 && SCENE_TYPES.includes(L.units[g.u].type) && !L.units[g.u].scene ? `<button type="button" class="tg-add" data-scene="${g.u}">${ic('plus')}加情境圖提問</button>` : ''}</div>`
     }).join('')}`
     $('toc').querySelector('.tg.here')?.scrollIntoView({ block: 'nearest' })
   }
-  $('toc').addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) { D.go(+b.dataset.go); if (window.matchMedia('(max-width:900px)').matches && !st.proj) { st.toc = false; D.render() } } })
+  $('toc').addEventListener('click', (e) => { const sc = e.target.closest('[data-scene]'); if (sc) { sc.disabled = true; addScene(+sc.dataset.scene); return } const b = e.target.closest('[data-go]'); if (b) { D.go(+b.dataset.go); if (window.matchMedia('(max-width:900px)').matches && !st.proj) { st.toc = false; D.render() } } })
 
   // ---------- 教師提問卡 ----------
   function stepOf(x) {
@@ -100,14 +112,14 @@ export function initDeck(ctx) {
   function qcard() {
     const box = $('qcard'); const x = S.slides[S.slide]
     if (!isT() || !st.ask || !x) { box.classList.add('hide'); return }
-    const step = x.u >= 0 ? stepOf(x) : null
+    const step = x.scene ? { name: '看圖提問', mode: 'class', ask: x.scene.qs } : x.u >= 0 ? stepOf(x) : null
     const asks = step ? step.ask : []
     if (!asks.length && !st.pick) { box.classList.add('hide'); return }
     box.classList.remove('hide')
     const k = S.slide; const qi = Math.min(st.qi[k] || 0, Math.max(0, asks.length - 1)); const q = asks[qi]
     const showA = st.qi['a' + k] === qi
     box.innerHTML = `<div class="qc-h">${ic('help-circle')}<b>教師提問</b>${step ? `<span>${esc(step.name)}${MODES[step.mode] ? `・${MODES[step.mode][0]}` : ''}</span>` : ''}${asks.length ? `<em>${qi + 1} / ${asks.length}</em>` : ''}<button type="button" class="qc-x" data-qc="close" aria-label="收起提問卡">${ic('x')}</button></div>
-      ${q ? `<div class="qc-q kai">${esc(q.q)}</div>
+      ${q ? `${q.type || q.target ? `<div class="qc-t">${q.type ? `<span class="qtype ${q.type}" title="${q.type === 'ref' ? '索取性問題（參考性問題）：老師不知道答案，請學生用剛學的構式說自己的事' : '明知故問（展示性問題）：答案在圖上或課文裡，用來練目標詞彙與構式'}">${q.type === 'ref' ? '索取性問題' : '明知故問'}</span>` : ''}${q.target ? `<span class="qtarget">練習：${esc(q.target)}</span>` : ''}</div>` : ''}<div class="qc-q kai"><button type="button" class="qc-say" data-say="${esc(q.q)}" title="朗讀這個問題">${esc(q.q)}</button></div>
       <div class="qc-a ${showA ? '' : 'hide'}">${ic('bulb')}<span>${esc(q.a || '（開放回答）')}</span></div>` : '<div class="small">這一頁沒有預設提問。</div>'}
       <div class="qc-b">${q ? `<button type="button" class="btn sm" data-qc="prev" ${qi ? '' : 'disabled'}>${ic('chevron-left')}上一題</button><button type="button" class="btn sm pri" data-qc="ans">${ic(showA ? 'eye-off' : 'eye')}${showA ? '收起答案' : '預期答案'}</button><button type="button" class="btn sm" data-qc="next" ${qi < asks.length - 1 ? '' : 'disabled'}>下一題${ic('chevron-right')}</button>` : ''}<button type="button" class="btn sm" data-qc="pick">${ic('dice')}抽學號</button>${st.pick ? `<span class="pickres pop">請 <b>${esc(st.pick)}</b> 號回答</span>` : ''}</div>`
   }
@@ -119,7 +131,7 @@ export function initDeck(ctx) {
     if (b.dataset.qc === 'next') st.qi[k] = qi + 1
     if (b.dataset.qc === 'ans') st.qi['a' + k] = st.qi['a' + k] === qi ? -1 : qi
     if (b.dataset.qc === 'pick') return pick()
-    qcard()
+    qcard(); markModel && markModel($('qcard'))
   })
 
   // ---------- 老師提示（不投影） ----------
@@ -143,9 +155,10 @@ export function initDeck(ctx) {
     $('stage').classList.toggle('teacher', isT())
     const x = S.slides[S.slide]
     deck.innerHTML = slideHtml(x, S.slide, S.slides.length)
+    $('stage').classList.toggle('recmode', !!S.recMode && isT())
     const sl = deck.querySelector('.slide'); if (sl && st.showA && isT()) sl.classList.add('showa')
     if (!isT()) deck.querySelector('.ansbtn')?.remove()
-    toc(); qcard(); D.note()
+    toc(); qcard(); D.note(); markModel && (markModel(deck), markModel($('qcard')))
     $('prevS').disabled = S.slide === 0; $('nextS').disabled = S.slide >= S.slides.length - 1
   }
   D.go = (i) => {
@@ -174,7 +187,9 @@ export function initDeck(ctx) {
     else if (isT() && /^[aA]$/.test(k)) press('ans')
     else if (isT() && /^[rR]$/.test(k)) pick()
     else if (isT() && /^[fF]$/.test(k)) proj(!st.proj)
+    else if (isT() && /^[hH]$/.test(k) && S.slides[S.slide]?.kind === 'scene') press('lbl')
     else if (k === 'Escape' && st.proj) proj(false)
   })
+  D.start = () => proj(true)
   return D
 }

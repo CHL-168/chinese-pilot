@@ -212,6 +212,7 @@ export function initPlatform(ctx) {
       return `<tr><th>${esc(s.student_no)}</th><td><b>${right}</b>／${qs.length}</td>${qs.map((q) => { const x = a[q.key]; const f = first(x); return `<td class="${x ? (f ? 'ok' : f === false ? 'no' : '') : ''}" title="${esc(x ? `第一次：${x.first_answer ?? x.answer}${(x.attempts || 1) > 1 ? `（共 ${x.attempts} 次，最後：${x.answer}）` : ''}` : '')}">${x ? (f ? '○' : f === false ? '×' : '–') : ''}${(x?.attempts || 1) > 1 ? `<sup>${x.attempts}</sup>` : ''}</td>` }).join('')}<td>${cd.length ? `${cd.filter((v) => v === '2').length}/${ctx.S.lesson.cando.length}` : ''}</td></tr>`
     }).join('')}</tbody></table></div>
     <p class="small">○ 答對　× 答錯　右上角數字＝作答次數；把滑鼠移到格子上可看學生的答案。自評＝「我會了」的項目數。題號對應「學習單」分頁的題號。</p></div>`
+    if (P.renderRecs) await P.renderRecs(box, R)
   }
 
   // ---------- 學生：我的課 ----------
@@ -227,7 +228,8 @@ export function initPlatform(ctx) {
     const a = (P.myList || []).find((x) => x.id === aid); if (!a) return
     busy(true, '開啟課程…')
     try {
-      const rows = await api.myAnswers(aid)
+      const [rows, recs] = await Promise.all([api.myAnswers(aid), api.myRecordings(aid).catch(() => [])])
+      S.recs = Object.fromEntries(recs.map((r) => [r.item_key, r]))
       P.aid = aid; S.teacher = false; S.stuPrev = false
       S.lesson = a.lesson.data; S.ans = {}; S.cando = {}; S.slide = 0
       const qs = flatQuiz()
