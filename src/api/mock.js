@@ -205,6 +205,12 @@ export async function createMockApi() {
     },
 
     // ---------- AI（假資料：回傳示範內容） ----------
+    async tts(items) {
+      // 預覽模式：不呼叫 Azure，存一段很短的無聲音檔
+      need('teacher'); await sleep(300)
+      const wav = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA='
+      return { results: items.map((it, i) => { const p = `model/tts/mock/${Date.now()}-${i}.wav`; memAudio.set(p, wav); return { path: p } }), chars: items.reduce((a, it) => a + it.text.length, 0) }
+    },
     async image(prompt) {
       // 預覽模式：不呼叫 AI，回傳一張示意線條圖
       await sleep(900)

@@ -6,6 +6,7 @@ import { initPlatform } from './platform.js'
 import { initDeck } from './deck.js'
 import { initAudio, textKey } from './audio.js'
 import { initOral } from './oral.js'
+import { initTTS, VOICES } from './tts.js'
 
 {
 /* ---------- icons (Tabler Icons, MIT) ---------- */
@@ -700,7 +701,7 @@ async function speakLines(lines,btn){
   if(playing===btn&&btn){stopSpeak();return}
   stopSpeak();const tok=++playTok;playing=btn||null;btn&&setPlay(btn,true);
   const vs=voices();const spk=[...new Set(lines.map(l=>l.sp||''))];
-  for(const l of lines){if(tok!==playTok)return;const path=AU.modelPath(S.lesson,l.zh);
+  for(const l of lines){if(tok!==playTok)return;const path=AU.modelPath(S.lesson,l.zh)||TT.path(S.lesson,l.zh);
     if(path){try{await AU.playPath(path,S.slow?.75:1);continue}catch(e){}}
     if(tok!==playTok)return;await tts(l,vs,spk)}
   if(tok===playTok&&playing===btn){playing=null;btn&&setPlay(btn,false)}
@@ -815,7 +816,8 @@ $('copyPlan').addEventListener('click',async()=>{try{await navigator.clipboard.w
 if(import.meta.env.DEV)window.__S=S; // 開發測試用
 const AU=initAudio({$,esc,ic,toast,getApi:()=>api});
 const P=initPlatform({S,$,esc,ic,toast,store,MODS,PED,SKILLS,TBCL,clean,paintIcons,showOut,showPrep,showHome,selTab,renderSheet,rerenderQ,updScore,flatQuiz,addHist,getDemo:()=>DEMO,getApi:()=>api,bankWords});
-const D=initDeck({S,$,esc,ic,toast,MODS,MODES,PED,pedTags,slideHtml,speakLines,say,vocabOf,renderSheet,P,AU,markModel,addScene,addArt,SCENE_TYPES,stopSpeak});
+const TT=initTTS({S,textKey,getApi:()=>api,P,toast});
+const D=initDeck({S,$,esc,ic,toast,MODS,MODES,PED,pedTags,slideHtml,speakLines,say,vocabOf,renderSheet,P,AU,markModel,addScene,addArt,SCENE_TYPES,stopSpeak,TT,VOICES});
 $('artChk').checked=!!S.art;$('artChk').addEventListener('change',e=>{S.art=e.target.checked;saveSettings()});
 const O=initOral({S,$,esc,ic,toast,AU,P,textKey,getApi:()=>api,renderSheet,renderSlides:()=>D.render(),flatQuiz});
 function renderSlides(){D.render()}
