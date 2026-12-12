@@ -88,7 +88,7 @@ export function initDeck(ctx) {
     S.slides.forEach((x, i) => {
       const key = x.u
       let g = out.find((y) => y.u === key)
-      if (!g) { const u = L.units[x.u]; g = { u: key, name: u ? MODS[u.type].name : '開場', title: u ? (u.title || MODS[u.type].name) : L.title, icon: u ? MODS[u.type].icon : 'school', min: u ? u.min : 0, first: i, last: i, steps: [] }; out.push(g) }
+      if (!g) { const u = L.units[x.u]; g = x.sessHead ? { u: key, sess: x.sessHead, name: x.title, title: x.title, icon: 'calendar-event', min: 60, first: i, last: i, steps: [] } : { u: key, name: u ? MODS[u.type].name : '開場', title: u ? (u.title || MODS[u.type].name) : L.title, icon: u ? MODS[u.type].icon : 'school', min: u ? u.min : 0, first: i, last: i, steps: [] }; out.push(g) }
       g.last = i
       const sn = x.step || x.title
       if (x.u >= 0 && !g.steps.find((s) => s.name === sn)) g.steps.push({ name: sn, first: i })
@@ -99,6 +99,7 @@ export function initDeck(ctx) {
     const cur = S.slide; const L = S.lesson
     $('toc').innerHTML = `<div class="toc-h">${ic('layout-list')}<b>主題目錄</b></div>${groups().map((g) => {
       const here = cur >= g.first && cur <= g.last
+      if (g.sess) return `<button type="button" class="tg-sess ${here ? 'here' : ''}" data-go="${g.first}">${ic('calendar-event')}${esc(g.name)}<em>60′</em></button>`
       return `<div class="tg ${here ? 'here' : ''}"><button type="button" class="tg-h" data-go="${g.first}">${ic(g.icon)}<span><b>${esc(g.name)}</b>${g.u >= 0 && g.title !== g.name ? `<small>${esc(g.title)}</small>` : ''}</span>${g.min ? `<em>${g.min}′</em>` : ''}</button>
       ${g.steps.length > 1 || (g.steps.length && g.u >= 0) ? `<ol>${g.steps.map((s, j) => { const nx = g.steps[j + 1]; const act = cur >= s.first && cur < (nx ? nx.first : g.last + 1); return `<li><button type="button" data-go="${s.first}" class="${act ? 'on' : ''}">${esc(s.name)}</button></li>` }).join('')}</ol>` : ''}${isT() && g.u >= 0 && SCENE_TYPES.includes(L.units[g.u].type) && (L.units[g.u].type === 'cx' ? (L.units[g.u].scenes || (L.units[g.u].scene ? [L.units[g.u].scene] : [])).length < Math.min(3, L.cx.length) : !(L.units[g.u].scenes || []).length && !L.units[g.u].scene) ? `<button type="button" class="tg-add" data-scene="${g.u}">${ic('plus')}${L.units[g.u].type === 'cx' ? '每個句型加一張情境圖' : '加情境圖提問'}</button>` : ''}</div>`
     }).join('')}`
