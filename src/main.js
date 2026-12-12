@@ -12,7 +12,7 @@ const app = $('#app')
 
 function header() {
   $('#who').innerHTML = me
-    ? `<span class="who-name">${esc(me.role === 'student' ? `${me.student_no} 號` : me.name + (me.isAdmin ? '（管理員）' : ''))}</span><button class="btn ghost sm" id="logout">${icon('logout')} 登出</button>`
+    ? `<span class="who-name">${esc(me.role === 'student' ? `${me.student_no} 號` : me.name + (me.isAdmin ? '（管理員）' : ''))}</span><button class="btn ghost sm" id="logout" aria-label="登出" title="登出">${icon('logout')}<span class="lbl"> 登出</span></button>`
     : ''
   $('#logout')?.addEventListener('click', async () => { await api.signOut(); me = null; go('#/login') })
   $('#script').textContent = isSimp() ? '简' : '繁'
@@ -74,6 +74,8 @@ document.addEventListener('click', (e) => { const g = e.target.closest('[data-go
 $('#script').onclick = () => { toggleScript(); location.reload() }
 new MutationObserver((ms) => { if (isSimp()) for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 || n.nodeType === 3) applyScript(n.nodeType === 1 ? n : n.parentElement) }).observe(document.body, { childList: true, subtree: true })
 window.addEventListener('hashchange', route)
+// 頂部列在手機上可能換行：把實際高度交給 CSS，讓下方的黏性分頁列不會被蓋住
+new ResizeObserver(([e]) => document.documentElement.style.setProperty('--top-h', Math.ceil(e.target.getBoundingClientRect().height) + 'px')).observe($('.top'))
 
 ;(async () => {
   api = await loadApi()
