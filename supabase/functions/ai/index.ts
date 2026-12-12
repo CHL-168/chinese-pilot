@@ -1,8 +1,9 @@
 // 華語備課通：AI 代理（Supabase Edge Function，名稱：ai；Verify JWT 保持開啟）
 // 驗證登入與角色 → 在資料庫交易中保留配額 → 呼叫 OpenAI（限制輸入與輸出大小）→ 結算配額。
 // 任何一步無法確認（沒有身分、沒有角色、配額查詢失敗）一律拒絕。
-// Secrets：OPENAI_API_KEY；可選 OPENAI_MODEL（預設 gpt-4.1-mini）、DAILY_LIMIT（每人 24 小時，預設 40）、
-//          GLOBAL_DAILY_LIMIT（全專案 24 小時，預設 200）
+// Secrets：OPENAI_API_KEY；可選 OPENAI_MODEL（預設 gpt-4.1-mini）、DAILY_LIMIT（每人 24 小時，預設 120）、
+//          GLOBAL_DAILY_LIMIT（全專案 24 小時，預設 200）、IMAGE_MODEL（預設 gpt-image-1）、IMAGE_QUALITY（預設 medium）
+// task=image：情境插畫（老師）。圖片存到公開的 scenes 儲存區，回傳網址。
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -22,7 +23,9 @@ export const TASKS: Record<string, { maxTokens: number; roles: string[]; files: 
   lesson: { maxTokens: 8000, roles: ["teacher", "admin"], files: false },
   unit: { maxTokens: 6000, roles: ["teacher", "admin"], files: false },
   qa: { maxTokens: 400, roles: ["teacher", "admin", "student"], files: false },
+  image: { maxTokens: 0, roles: ["teacher", "admin"], files: false },
 };
+export const MAX_IMAGE_PROMPT = 4000;
 const FILE_TYPES = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
 
 export interface Deps {
@@ -35,6 +38,10 @@ export interface Deps {
   reserve(uid: string, kind: string, userLimit: number, globalLimit: number): Promise<number>; // 超額時丟出 quota_user／quota_global
   finish(id: number, tokens: number | null, ok: boolean): Promise<void>;
   openai(payload: unknown): Promise<{ ok: boolean; status: number; body: any }>; // deno-lint-ignore no-explicit-any
+  imageModel?: string;
+  imageQuality?: string;
+  openaiImage?(payload: unknown): Promise<{ ok: boolean; status: number; body: any }>; // deno-lint-ignore no-explicit-any
+  storeImage?(uid: string, b64: string): Promise<string>; // 回傳公開網址
 }
 
 export async function handle(req: Request, d: Deps): Promise<Response> {
@@ -64,7 +71,7 @@ export async function handle(req: Request, d: Deps): Promise<Response> {
     if (!spec) return json({ error: "bad_task", message: "未知的功能" }, 400);
     if (!spec.roles.includes(role)) return json({ error: "forbidden", message: "這個帳號不能使用這個功能" }, 403);
     const prompt = String(body.prompt || "");
-    const maxPrompt = role === "student" ? MAX_PROMPT.student : MAX_PROMPT.teacher;
+    const maxPrompt = task === "image" ? MAX_IMAGE_PROMPT : role === "student" ? MAX_PROMPT.student : MAX_PROMPT.teacher;
     if (!prompt || prompt.length > maxPrompt) return json({ error: "bad_request", message: `提示內容需在 1–${maxPrompt} 字之間` }, 400);
     const files = Array.isArray(body.files) ? body.files : [];
     if (files.length && !spec.files) return json({ error: "bad_request", message: "這個功能不能附加檔案" }, 400);
@@ -88,6 +95,42 @@ export async function handle(req: Request, d: Deps): Promise<Response> {
       return json({ error: "quota_unavailable", message: "目前無法確認用量，請稍後再試" }, 503);
     }
     if (typeof rid !== "number") return json({ error: "quota_unavailable", message: "目前無法確認用量，請稍後再試" }, 503);
+
+    // 4a. 情境插畫：產生一張圖 → 存到 scenes 儲存區 → 回傳網址
+    if (task === "image") {
+      if (!d.openaiImage || !d.storeImage) { await d.finish(rid, null, false); rid = null; return json({ error: "config", message: "插畫功能尚未設定" }, 500); }
+      // 依序嘗試可用的繪圖模型（帳號沒有權限的模型會被略過）
+      const models = [...new Set([d.imageModel || "gpt-image-1", "gpt-image-1.5", "gpt-image-1-mini", "dall-e-3"])];
+      const errs: string[] = [];
+      let r: { ok: boolean; status: number; body: any } = { ok: false, status: 0, body: null }; // deno-lint-ignore no-explicit-any
+      for (const model of models) {
+        const dalle = model.startsWith("dall-e");
+        r = await d.openaiImage(dalle
+          ? { model, prompt: prompt.slice(0, 3900), size: "1792x1024", n: 1 }
+          : { model, prompt, size: "1536x1024", quality: d.imageQuality || "medium", n: 1 });
+        if (r.ok) break;
+        errs.push(`${model}: ${String(r.body?.error?.message || r.status).slice(0, 120)}`);
+        if (r.body?.error?.code === "moderation_blocked") break;
+        if (![400, 403, 404].includes(r.status)) break;
+      }
+      const firstErr = errs.join(" / ");
+      // dall-e 可能回傳圖片網址：下載後轉成 base64
+      if (r.ok && !r.body?.data?.[0]?.b64_json && r.body?.data?.[0]?.url) {
+        const img = await fetch(r.body.data[0].url); const buf = new Uint8Array(await img.arrayBuffer());
+        let bin = ""; for (let k = 0; k < buf.length; k += 0x8000) bin += String.fromCharCode(...buf.subarray(k, k + 0x8000));
+        r.body.data[0].b64_json = btoa(bin);
+      }
+      const b64 = String(r.body?.data?.[0]?.b64_json || "");
+      if (!r.ok || !b64) {
+        await d.finish(rid, null, false); rid = null;
+        const blocked = r.body?.error?.code === "moderation_blocked";
+        const noModel = !r.ok && errs.length > 0 && errs.every((e) => /does not exist|not have access|must be verified/i.test(e));
+        return json({ error: blocked ? "refused" : "openai", message: blocked ? "這個畫面描述無法產生插畫，請換個說法" : noModel ? "平台的 OpenAI 帳號目前沒有開放繪圖模型，請管理員到 OpenAI 後台開啟" : `插畫服務暫時無法使用（${r.status}）`, detail: firstErr.slice(0, 600) }, 502);
+      }
+      const url = await d.storeImage(user.id, b64);
+      await d.finish(rid, null, true); rid = null;
+      return json({ url });
+    }
 
     // 4. 呼叫 OpenAI（限制輸出長度）
     const r = await d.openai({
@@ -119,7 +162,7 @@ async function makeDeps(): Promise<Deps> {
   return {
     openaiKey: key,
     model: Deno.env.get("OPENAI_MODEL") || "gpt-4.1-mini",
-    userLimit: Number(Deno.env.get("DAILY_LIMIT") || 40),
+    userLimit: Number(Deno.env.get("DAILY_LIMIT") || 120),
     globalLimit: Number(Deno.env.get("GLOBAL_DAILY_LIMIT") || 200),
     async getUser(token) { const { data, error } = await admin.auth.getUser(token); return error || !data.user ? null : { id: data.user.id }; },
     async getRole(uid) {
@@ -135,6 +178,29 @@ async function makeDeps(): Promise<Deps> {
     async finish(id, tokens, ok) {
       const { error } = await admin.rpc("ai_finish", { p_id: id, p_tokens: tokens, p_ok: ok });
       if (error) throw error;
+    },
+    imageModel: Deno.env.get("IMAGE_MODEL") || "gpt-image-1",
+    imageQuality: Deno.env.get("IMAGE_QUALITY") || "medium",
+    async openaiImage(payload) {
+      const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 140000);
+      try {
+        const r = await fetch("https://api.openai.com/v1/images/generations", {
+          method: "POST", signal: ctl.signal,
+          headers: { "Authorization": `Bearer ${key}`, "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        return { ok: r.ok, status: r.status, body: await r.json().catch(() => null) };
+      } finally { clearTimeout(t); }
+    },
+    async storeImage(uid, b64) {
+      // 公開讀取的 scenes 儲存區（只放情境插畫，不含個人資料）；第一次使用時自動建立
+      const { error: ge } = await admin.storage.getBucket("scenes");
+      if (ge) await admin.storage.createBucket("scenes", { public: true, fileSizeLimit: 10 * 1024 * 1024, allowedMimeTypes: ["image/png", "image/webp", "image/jpeg"] });
+      const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+      const path = `${uid}/${crypto.randomUUID()}.png`;
+      const { error } = await admin.storage.from("scenes").upload(path, bytes, { contentType: "image/png", upsert: false });
+      if (error) throw error;
+      return admin.storage.from("scenes").getPublicUrl(path).data.publicUrl;
     },
     async openai(payload) {
       const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 140000);

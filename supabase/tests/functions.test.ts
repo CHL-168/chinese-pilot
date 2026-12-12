@@ -265,3 +265,21 @@ Deno.test("ai：OpenAI 失敗時退回額度；成功時記為完成", async () 
   assertEquals((await ai.handle(aiReq({}, "tok-t"), thrown.deps)).status, 500);
   assertEquals(thrown.usage[0].status, "failed");
 });
+
+Deno.test("ai：情境插畫只給老師，存圖後回傳網址，gpt-image-1 不能用時改用下一個繪圖模型", async () => {
+  const imgCalls: Array<Record<string, unknown>> = []; const stored: string[] = []
+  const over = (first: { ok: boolean; status: number; body: unknown }) => ({
+    openaiImage: async (p: unknown) => { imgCalls.push(p as Record<string, unknown>); return imgCalls.length === 1 ? first : { ok: true, status: 200, body: { data: [{ b64_json: "QUJD" }] } } },
+    storeImage: async (uid: string, b64: string) => { stored.push(uid + ":" + b64); return "https://x/scenes/a.png" },
+  })
+  const { deps, calls } = aiDeps(over({ ok: true, status: 200, body: { data: [{ b64_json: "QUJD" }] } }))
+  assertEquals((await ai.handle(aiReq({ task: "image", prompt: "市集" }, "tok-s"), deps)).status, 403)
+  const r = await ai.handle(aiReq({ task: "image", prompt: "市集" }, "tok-t"), deps)
+  assertEquals(r.status, 200); assertEquals((await r.json()).url, "https://x/scenes/a.png")
+  assertEquals(imgCalls[0].model, "gpt-image-1"); assertEquals(stored.length, 1); assertEquals(calls.length, 0)
+  assertEquals((await ai.handle(aiReq({ task: "image", prompt: "字".repeat(ai.MAX_IMAGE_PROMPT + 1) }, "tok-t"), deps)).status, 400)
+  imgCalls.length = 0
+  const fb = aiDeps(over({ ok: false, status: 403, body: { error: { message: "verify org" } } }))
+  assertEquals((await ai.handle(aiReq({ task: "image", prompt: "市集" }, "tok-t"), fb.deps)).status, 200)
+  assertEquals(imgCalls[1].model, "gpt-image-1.5")
+});

@@ -53,8 +53,16 @@ body.recmode #t-slides [data-say],body.recmode #qcard [data-say],body.recmode #s
 .sc-l{font-family:"LXGW WenKai TC",serif;font-size:max(15px,2.7cqw);line-height:1.2}
 .scene.nolbl .sc-l{visibility:hidden}
 .sc-tag{font-size:max(12px,1.9cqw);padding:.2cqw 1cqw;border:1.5px solid var(--zhu);color:var(--zhu);border-radius:.8cqw;background:var(--card);white-space:nowrap}
-.sc-bub{position:absolute;bottom:100%;left:50%;transform:translate(-50%,-.5cqw);background:var(--card);border:1.5px solid var(--ink);border-radius:1.2cqw;padding:.4cqw 1cqw;font-size:max(11px,1.7cqw);line-height:1.3;width:max-content;max-width:min(17cqw,100%);white-space:normal;text-align:left}
-.sc-items{margin-top:9cqw}
+.sc-bub{position:static;order:-1;margin-bottom:.4cqw;background:var(--card);border:1.5px solid var(--ink);border-radius:1.2cqw;padding:.4cqw 1cqw;font-size:max(11px,1.7cqw);line-height:1.3;width:max-content;max-width:min(17cqw,100%);white-space:normal;text-align:left}
+.sc-items{margin-top:2cqw}
+.scene.img{padding:0;background:var(--card);border:0;display:grid;grid-template-columns:minmax(0,1fr) 25cqw;gap:1.2cqw;align-items:stretch}.scene.img .sc-wait{grid-column:1/-1}
+.scene.img img{width:100%;height:100%;min-height:0;object-fit:contain;border-radius:1.4cqw;border:1.5px solid var(--line);background:#fff}
+.sc-legend{display:flex;flex-direction:column;gap:.6cqw;overflow:auto;min-height:0}
+.sc-chip{all:unset;cursor:pointer;display:flex;flex-wrap:wrap;align-items:center;gap:.3cqw .7cqw;border:1.5px solid var(--line);border-radius:1.2cqw;padding:.4cqw 1cqw;font-size:max(13px,1.9cqw);position:relative}.sc-chip i.q{flex-basis:100%}
+.sc-chip b{font-family:"LXGW WenKai TC",serif;font-weight:600}.sc-chip .sc-tag{font-size:max(11px,1.6cqw)}
+.sc-chip.person{border-style:dashed}.sc-chip i.q{font-style:normal;color:var(--mute);font-size:max(11px,1.6cqw)}
+.scene.nolbl .sc-chip b{visibility:hidden}
+.sc-wait{flex:1;display:flex;align-items:center;justify-content:center;color:var(--mute);gap:1cqw;font-size:max(14px,2.2cqw)}
 .sc-ground{height:0;border-top:2px solid var(--ink);margin:1.2cqw -2cqw 0}
 /* 錄音視窗 */
 .recdlg{position:fixed;inset:0;z-index:80;background:rgba(15,23,24,.45);display:flex;align-items:center;justify-content:center;padding:16px}
@@ -77,7 +85,7 @@ body.student #dlKey{display:none!important}
 .rc{border:1px solid var(--line);background:var(--card);border-radius:8px;min-width:34px;min-height:30px;display:inline-flex;align-items:center;justify-content:center;gap:2px;color:var(--qing)}.rc.scored{background:var(--qsoft)}.rc small{font-size:11px}
 .rcp{border:1px solid var(--qing);border-radius:14px;padding:12px;margin-top:10px;display:flex;flex-direction:column;gap:8px}.rcp audio{width:100%}.rcp-h{display:flex;gap:10px;align-items:center}.rcp-t{font-size:19px}
 .lvrow{display:flex;gap:14px}.lvpick{display:inline-flex;gap:4px;align-items:center;font-weight:600}
-@media(max-width:600px){.oit{grid-template-columns:1fr}.oit textarea,.oit input,.oit [data-odel]{grid-column:1;grid-row:auto}}
+@media(max-width:600px){.scene.img{grid-template-columns:1fr}.oit{grid-template-columns:1fr}.oit textarea,.oit input,.oit [data-odel]{grid-column:1;grid-row:auto}}
 </style>
 </head>
 <body>
@@ -174,6 +182,7 @@ details.adv summary::after{content:"＋";color:var(--mute)}details.adv[open] sum
     <div id="pubList" class="plist"></div>
   </section>
 
+  <div class="pgrid"><div class="pleft">
   <section class="card">
     <h2><span class="num">1</span>上傳教材</h2>
     <p class="hint">拍下課本頁面，或上傳 PDF／TXT。AI 會先讀出課文，再依教學法設計。</p>
@@ -195,24 +204,27 @@ details.adv summary::after{content:"＋";color:var(--mute)}details.adv[open] sum
     <div class="chips" id="tbclChips"></div>
     <div class="row2">
       <div><label class="f" for="lang">學生母語（翻譯用）</label><select class="in" id="lang"></select></div>
-      <div><label class="f">一堂課</label><div class="chips" id="minChips"></div></div>
+      <div><label class="f">預計教幾堂（每堂 60 分）</label><div class="chips" id="minChips"></div></div>
     </div>
   </section>
 
   <section class="card">
     <h2><span class="num">3</span>教學模組</h2>
-    <p class="hint">選這堂課要教的部分。每個模組都有完整的教學步驟；暖身與總結會自動加上。</p>
+    <p class="hint">每堂的暖身與總結會自動加上。</p>
     <div class="mods" id="mods"></div>
   </section>
 
   <section class="card">
     <h2><span class="num">4</span>教學法（可複選）</h2>
-    <p class="hint">決定模組的排列、練習的形式與評量方式。選任務教學法會加入任務活動，選溝通教學法會加入溝通活動。</p>
+    <p class="hint">決定模組順序、提問與練習形式；任務、溝通教學法會各加一個活動模組。</p>
     <div class="peds" id="peds"></div>
   </section>
 
-  <section class="card">
-    <h2><span class="num">5</span>學生已學（詞彙復現）</h2>
+  </div>
+  <aside class="pright"><section class="card bp" id="bp" aria-live="polite"></section></aside>
+  </div>
+  <details class="card advset" id="advSet">
+    <summary><span data-ic="settings"></span><b>進階設定</b><small>已學詞彙、新詞復現次數、情境插畫</small></summary>
     <p class="small" id="tbclStat" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"></p>
     <p class="hint">AI 會在例句、提問、練習和活動中刻意回收學生已學的詞，並讓新詞反覆出現。生成後可在「分析」看到復現次數。</p>
     <button type="button" class="chip" id="lowerKnown" style="width:100%;text-align:left"></button>
@@ -222,7 +234,9 @@ details.adv summary::after{content:"＋";color:var(--mute)}details.adv[open] sum
     <textarea id="bankText" class="in" style="min-height:70px;padding:10px;width:100%" placeholder="例：咖啡 茶 喜歡 週末 公園"></textarea>
     <label class="f">每個新詞至少出現</label>
     <div class="chips" id="recChips"></div>
-  </section>
+    <label class="f">情境插畫</label>
+    <label class="chk"><input type="checkbox" id="artChk"> 生成教案時，為每張情境圖加上 AI 黑白線條插畫（每張約 20–40 秒、會多一點費用；不勾也可以之後在簡報上逐張加入）</label>
+  </details>
 
   <section class="card hide" id="aiCard">
     <details class="adv" id="adv">
@@ -435,6 +449,9 @@ details.adv summary::after{content:"＋";color:var(--mute)}details.adv[open] sum
 .tg-h{width:100%;display:flex;gap:8px;align-items:center;text-align:left;border:0;background:transparent;padding:8px;border-radius:10px;min-height:44px}
 .tg-h .ico{color:var(--qing)}.tg-h span{flex:1;line-height:1.25}.tg-h b{display:block;font-size:15px}.tg-h small{display:block;color:var(--mute);font-size:12px}
 .tg-h em{font-style:normal;font-size:12px;color:var(--mute)}
+.tg-sess{width:100%;display:flex;gap:8px;align-items:center;border:0;background:var(--qing);color:#fff;font-weight:700;padding:6px 10px;border-radius:8px;margin:10px 0 4px;min-height:36px}.tg-sess em{margin-left:auto;font-style:normal;font-size:12px;opacity:.85}.tg-sess.here{outline:2px solid var(--zhu)}
+.sesshead{display:flex;align-items:baseline;gap:8px;margin:28px 0 10px;padding-bottom:6px;border-bottom:2px solid var(--qing);color:var(--qing);font-size:20px}.sesshead small{color:var(--mute);font-size:13px;font-weight:400}
+.sesslbl{font-size:13px;color:var(--qing);margin:0 2px 0 8px}.sesslbl:first-child{margin-left:0}
 .tg ol{list-style:none;margin:0 0 6px;padding:0 0 0 30px}
 .tg ol button{width:100%;text-align:left;border:0;background:transparent;font-size:13.5px;padding:5px 8px;border-radius:8px;color:var(--mute);line-height:1.3}
 .tg ol button.on{background:var(--card);color:var(--qing);font-weight:700;box-shadow:0 1px 3px rgb(0 0 0/.08)}
@@ -450,6 +467,44 @@ details.adv summary::after{content:"＋";color:var(--mute)}details.adv[open] sum
 .qc-h{display:flex;gap:8px;align-items:center;color:var(--qing);font-size:14px}.qc-h span{color:var(--mute)}.qc-h em{margin-left:auto;font-style:normal;color:var(--mute)}
 .qc-x{border:0;background:transparent;color:var(--mute);width:32px;height:32px;display:grid;place-items:center}
 .qc-q{font-size:clamp(20px,2.6vw,30px);line-height:1.35;margin:6px 0}
+
+/* 備課頁：課程藍圖（B 版） */
+#prep{max-width:1260px}
+.pgrid{display:grid;gap:16px}
+@media(min-width:1000px){.pgrid{grid-template-columns:420px minmax(0,1fr);align-items:start}.pright{position:sticky;top:76px}#prep .pleft .card{margin-bottom:14px}body:has(#prep:not(.hide)) #bar{display:none}}
+.pleft .mods{grid-template-columns:repeat(2,minmax(0,1fr))}.pleft .chips{flex-wrap:wrap;overflow:visible}.pleft .row2{grid-template-columns:minmax(0,1fr)}
+.pleft .ped p{display:none}
+.advset summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;min-height:40px}.advset summary::-webkit-details-marker{display:none}
+.advset summary small{color:var(--mute);font-weight:400}.advset summary::after{content:'展開';margin-left:auto;font-size:13px;color:var(--qing)}.advset[open] summary::after{content:'收合'}
+.bp h2{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.bp h2 small{font-size:13px;color:var(--mute);font-weight:400}
+.bp .peflow{display:grid;gap:4px;margin:8px 0 4px;font-size:13.5px;color:var(--mute)}.bp .peflow b{color:var(--ink)}
+.ladder{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-radius:12px;overflow:hidden;margin:12px 0 4px}
+.ladder div{padding:10px 12px;color:#fff;line-height:1.3}.ladder b{display:block;font-size:15px}.ladder small{font-size:12px;opacity:.92}
+:root{--lv1:#6f9ea9;--lv2:#1d6f86;--lv3:#d4533b}.lv1{background:var(--lv1)}.lv2{background:var(--lv2)}.lv3{background:var(--lv3)}
+.bpS{display:grid;grid-template-columns:72px minmax(0,1fr);gap:10px;margin-top:14px}
+.bpS .n{font-weight:900;font-size:20px;color:var(--qing);line-height:1.1}.bpS .n small{display:block;font-size:12px;font-weight:400;color:var(--mute)}
+.bpT{display:flex;gap:6px;min-width:0}
+.bpB{min-width:0;border:1px solid var(--line);border-radius:12px;padding:8px;background:var(--bg);display:flex;flex-direction:column;gap:3px;font-size:12.5px;line-height:1.35;min-height:104px;overflow:hidden}
+.bpB i{display:block;height:5px;border-radius:3px;margin-bottom:3px}.bpB b{font-size:14px}.bpB .m{margin-top:auto;color:var(--mute)}
+.bpB .g{display:flex;flex-wrap:wrap;gap:3px}.bpB .g span{font-size:11px;background:var(--qsoft);color:var(--qing);border-radius:5px;padding:0 5px}
+.bpB.sm .g,.bpB.sm .d{display:none}
+.bpF{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.bpF p{flex:1;margin:0;font-size:13px;color:var(--mute);min-width:12em}
+@media(max-width:999px){#bpGen{display:none}}
+@media(max-width:560px){.bpS{grid-template-columns:minmax(0,1fr)}.bpT{flex-wrap:wrap}.bpB{flex:1 1 100%!important;min-height:0}.bpB.sm{flex:1 1 30%!important}}
+.echo{position:fixed;inset:0;z-index:85;background:rgb(10 20 22/.55);display:grid;place-items:center;padding:16px}
+.ec-in{background:var(--card);border-radius:22px;padding:18px 22px;width:min(920px,100%);box-shadow:0 20px 60px rgb(0 0 0/.3)}
+.ec-h{display:flex;align-items:center;gap:8px;color:var(--qing)}.ec-h b{font-size:18px}.ec-h em{margin-left:auto;font-style:normal;color:var(--mute)}
+.ec-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;list-style:none;padding:0;margin:14px 0}
+.ec-steps li{display:flex;align-items:center;justify-content:center;gap:6px;padding:10px;border-radius:12px;background:var(--bg);color:var(--mute);font-weight:700;font-size:clamp(15px,1.8vw,20px)}
+.ec-steps li.on{background:var(--qing);color:#fff}.ec-steps li.ok{color:var(--qing)}.ec-steps li:last-child.on{background:var(--zhu)}
+.ec-zh{position:relative;text-align:center;font-size:clamp(30px,5vw,64px);line-height:1.3;padding:18px 8px;min-height:1.6em}
+.ec-zh.blur .ec-t{filter:blur(14px);opacity:.35}
+.ec-n{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(60px,9vw,120px);font-weight:900;color:var(--qing)}
+.ec-py{text-align:center;color:var(--mute);font-size:clamp(16px,2vw,22px)}
+.ec-b{display:flex;gap:10px;justify-content:center;margin-top:14px}
+.qc-row{display:flex;gap:14px;align-items:center}.qc-row .qc-q{flex:1}
+.qc-cue{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:84px;padding:8px 10px;border-radius:14px;background:var(--qsoft);color:var(--qing)}.qc-cue .ico{font-size:54px;width:auto;height:auto}.qc-cue span{font-size:15px;font-weight:700;color:var(--ink);text-align:center;line-height:1.2}
+.acue{display:inline-flex;align-items:center;gap:2px;margin-right:6px;padding:0 6px;border-radius:6px;background:var(--qsoft);color:var(--qing);font-size:12px}.acue .ico{font-size:15px;width:auto;height:auto}
 .qc-a{display:flex;gap:8px;align-items:flex-start;color:var(--zhu);font-size:clamp(16px,2vw,22px);background:var(--zsoft);border-radius:10px;padding:6px 10px;margin-bottom:6px}
 .qc-b{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .pickres{font-size:18px;padding:4px 12px;border-radius:10px;background:var(--qsoft)}.pickres b{color:var(--zhu);font-size:26px}
