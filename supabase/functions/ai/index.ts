@@ -1,7 +1,7 @@
 // 華語備課通：AI 代理（Supabase Edge Function，名稱：ai；Verify JWT 保持開啟）
 // 驗證登入與角色 → 在資料庫交易中保留配額 → 呼叫 OpenAI（限制輸入與輸出大小）→ 結算配額。
 // 任何一步無法確認（沒有身分、沒有角色、配額查詢失敗）一律拒絕。
-// Secrets：OPENAI_API_KEY；可選 OPENAI_MODEL（預設 gpt-4.1-mini）、DAILY_LIMIT（每人 24 小時，預設 40）、
+// Secrets：OPENAI_API_KEY；可選 OPENAI_MODEL（預設 gpt-4.1-mini）、DAILY_LIMIT（每人 24 小時，預設 120）、
 //          GLOBAL_DAILY_LIMIT（全專案 24 小時，預設 200）、IMAGE_MODEL（預設 gpt-image-1）、IMAGE_QUALITY（預設 medium）
 // task=image：情境插畫（老師）。圖片存到公開的 scenes 儲存區，回傳網址。
 
@@ -162,7 +162,7 @@ async function makeDeps(): Promise<Deps> {
   return {
     openaiKey: key,
     model: Deno.env.get("OPENAI_MODEL") || "gpt-4.1-mini",
-    userLimit: Number(Deno.env.get("DAILY_LIMIT") || 40),
+    userLimit: Number(Deno.env.get("DAILY_LIMIT") || 120),
     globalLimit: Number(Deno.env.get("GLOBAL_DAILY_LIMIT") || 200),
     async getUser(token) { const { data, error } = await admin.auth.getUser(token); return error || !data.user ? null : { id: data.user.id }; },
     async getRole(uid) {

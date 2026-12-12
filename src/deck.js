@@ -21,6 +21,7 @@ export function initDeck(ctx) {
     ['lbl', 'eye-off', '遮詞語', 1, 'H', 0],
     ['art', 'palette', '插畫', 1, '', 0],
     ['play', 'player-play', '朗讀', 0, '', 0],
+    ['echo', 'repeat', '請跟我說', 0, 'E', 0],
     ['py', 'abc', '拼音', 0, 'P', 1],
     ['tr', 'language', '翻譯', 0, 'T', 1],
     ['slow', 'volume', '慢速', 0, '', 1],
@@ -49,6 +50,7 @@ export function initDeck(ctx) {
     else if (k === 'tr') { S.showTr = !S.showTr; localStorage.setItem('hb-tr', S.showTr ? '1' : '0') }
     else if (k === 'slow') S.slow = !S.slow
     else if (k === 'play') return play()
+    else if (k === 'echo') return echo(true)
     else if (k === 'ask') st.ask = !st.ask
     else if (k === 'ans') st.showA = !st.showA
     else if (k === 'pick') return pick()
@@ -60,10 +62,41 @@ export function initDeck(ctx) {
     else if (k === 'rec') { S.recMode = !S.recMode; document.body.classList.toggle('recmode', S.recMode); stopSpeak && stopSpeak(); ctx.renderSheet && ctx.renderSheet() }
     D.render()
   }
-  function play() {
+  function linesOf(x) {
+    return x.scene ? x.scene.items.map((it) => ({ zh: it.label })) : x.lines.length && !x.usetext && x.kind !== 'listen' ? x.lines : x.usetext || x.audio ? S.lesson.text.lines : x.words.length ? x.words.map((w) => ({ zh: w })) : x.qs.length ? x.qs.map((q) => ({ zh: q.q })) : [{ zh: x.title }]
+  }
+  function play() { const x = S.slides[S.slide]; if (x) speakLines(linesOf(x), null) }
+
+  // ---------- 請跟我說（回音法：聽一句 → 停下來在腦中重播 → 開口說） ----------
+  const ec = { slide: -1, i: 0, tok: 0 }
+  function echoBox() {
+    let el = $('echo'); if (el) return el
+    el = document.createElement('div'); el.id = 'echo'; el.className = 'echo hide'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '請跟我說')
+    $('stage').appendChild(el)
+    el.addEventListener('click', (e) => { const b = e.target.closest('[data-ec]'); if (!b) return; const a = b.dataset.ec
+      if (a === 'x') echoClose(); else if (a === 'again') echo(false); else if (a === 'next') { ec.i++; echo(false) } })
+    return el
+  }
+  function echoClose() { ec.tok++; stopSpeak && stopSpeak(); const el = $('echo'); if (el) el.classList.add('hide') }
+  async function echo(fromKey) {
     const x = S.slides[S.slide]; if (!x) return
-    const lines = x.scene ? x.scene.items.map((it) => ({ zh: it.label })) : x.lines.length && !x.usetext && x.kind !== 'listen' ? x.lines : x.usetext || x.audio ? S.lesson.text.lines : x.words.length ? x.words.map((w) => ({ zh: w })) : x.qs.length ? x.qs.map((q) => ({ zh: q.q })) : [{ zh: x.title }]
-    speakLines(lines, null)
+    const ls = linesOf(x).filter((l) => l.zh)
+    if (!ls.length) return
+    if (ec.slide !== S.slide) { ec.slide = S.slide; ec.i = 0 } else if (fromKey && !$('echo')?.classList.contains('hide')) ec.i++
+    if (ec.i >= ls.length) ec.i = 0
+    const l = ls[ec.i]; const tok = ++ec.tok; const el = echoBox(); el.classList.remove('hide')
+    const draw = (ph, n) => {
+      el.innerHTML = `<div class="ec-in"><div class="ec-h">${ic('repeat')}<b>請跟我說</b><em>${ec.i + 1} / ${ls.length}</em><button type="button" class="qc-x" data-ec="x" aria-label="關閉">${ic('x')}</button></div>
+      <ol class="ec-steps"><li class="${ph === 1 ? 'on' : ph > 1 ? 'ok' : ''}">${ic('ear')}聽</li><li class="${ph === 2 ? 'on' : ph > 2 ? 'ok' : ''}">${ic('brain')}在腦中想一想</li><li class="${ph === 3 ? 'on' : ''}">${ic('message-circle')}請跟我說</li></ol>
+      <div class="ec-zh kai ${ph === 2 ? 'blur' : ''}">${ph === 2 ? `<span class="ec-n">${n}</span>` : ''}<span class="ec-t">${esc(l.zh)}</span></div>
+      ${S.showPy && l.py && ph !== 2 ? `<div class="ec-py">${esc(l.py)}</div>` : ''}
+      <div class="ec-b"><button type="button" class="btn sm" data-ec="again">${ic('refresh')}再聽一次</button><button type="button" class="btn sm pri" data-ec="next" ${ec.i < ls.length - 1 ? '' : 'disabled'}>下一句${ic('chevron-right')}</button></div></div>`
+    }
+    draw(1)
+    await speakLines([l], null)
+    for (let n = 3; n >= 1; n--) { if (tok !== ec.tok) return; draw(2, n); await new Promise((r) => setTimeout(r, 1000)) }
+    if (tok !== ec.tok) return
+    draw(3)
   }
   function pick() {
     const n = Math.max(2, Math.min(60, +($('pickN')?.value || localStorage.getItem('hb-pickn') || 20)))
@@ -166,6 +199,7 @@ export function initDeck(ctx) {
     $('prevS').disabled = S.slide === 0; $('nextS').disabled = S.slide >= S.slides.length - 1
   }
   D.go = (i) => {
+    if ($('echo') && !$('echo').classList.contains('hide')) echoClose()
     const n = S.slides.length; const j = Math.max(0, Math.min(n - 1, i))
     if (j !== S.slide) { st.showA = false; st.pick = '' }
     S.slide = j; D.render()
@@ -186,6 +220,8 @@ export function initDeck(ctx) {
     else if (k === 'Home') D.go(0)
     else if (k === 'End') D.go(S.slides.length - 1)
     else if (/^[pP]$/.test(k)) press('py')
+    else if (/^[eE]$/.test(k)) press('echo')
+    else if (k === 'Escape' && $('echo') && !$('echo').classList.contains('hide')) echoClose()
     else if (/^[tT]$/.test(k)) press('tr')
     else if (isT() && /^[qQ]$/.test(k)) press('ask')
     else if (isT() && /^[aA]$/.test(k)) press('ans')

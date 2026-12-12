@@ -148,7 +148,7 @@ const hasMaterial=()=>S.src==='photo'?S.images.length>0:(S.fileText.trim().lengt
 function unitTypes(){return['warm',...PICK.filter(k=>S.mods.includes(k)),...(S.peds.includes('tblt')?['task']:[]),...(S.peds.includes('clt')?['comm']:[]),'wrap']}
 /* ---------- 課程藍圖（備課頁右側即時預覽） ---------- */
 const BP_LV={warm:[2],vocab:[1],dialogue:[1,2],reading:[2],cx:[1,2,3],task:[3],comm:[3],wrap:[2]};
-const BP_GIVE={warm:['圖示提問'],vocab:['圖卡簡報','圖示提問','情境圖'],dialogue:['回音複述','示範音','明知故問','索取性提問'],reading:['分層提問','示範音'],cx:['回音複述','槽位替換','情境圖','看圖問答'],task:['角色卡','口說評量'],comm:['資訊落差','配對問答'],wrap:['檢核','學習單']};
+const BP_GIVE={warm:['圖示提問'],vocab:['圖卡簡報','圖示提問','情境圖'],dialogue:['請跟我說','示範音','明知故問','索取性提問'],reading:['分層提問','示範音'],cx:['請跟我說','槽位替換','情境圖','看圖問答'],task:['角色卡','口說評量'],comm:['資訊落差','配對問答'],wrap:['檢核','學習單']};
 function bpSessions(){
   const N=S.sess,types=unitTypes(),core=types.filter(t=>t!=='warm'&&t!=='wrap');
   const out=[...Array(N)].map(()=>[]);
@@ -165,9 +165,9 @@ function renderBP(){
   const ss=bpSessions();
   el.innerHTML=`<h2>${ic('route')}課程藍圖<small>依你選的教學法即時排出；分鐘數為預估，AI 會依教材調整</small></h2>
   ${pedLine?`<div class="peflow">${pedLine}</div>`:''}
-  <div class="ladder" title="Brown 聽說層次：練習由機械、有意義到溝通"><div class="lv1"><b>機械操練</b><small>回音複述・替換</small></div><div class="lv2"><b>有意義練習</b><small>看圖示回答・課文→個人</small></div><div class="lv3"><b>溝通運用</b><small>資訊落差・任務成果</small></div></div>
+  <div class="ladder" title="Brown 聽說層次：練習由機械、有意義到溝通"><div class="lv1"><b>機械操練</b><small>請跟我說・替換</small></div><div class="lv2"><b>有意義練習</b><small>看圖示回答・課文→個人</small></div><div class="lv3"><b>溝通運用</b><small>資訊落差・任務成果</small></div></div>
   ${ss.map((us,n)=>`<div class="bpS"><div class="n">第${n+1}堂<small>60 分鐘</small></div><div class="bpT">${us.map(u=>{const m=MODS[u.t],l=BP_LV[u.t];return `<div class="bpB ${u.min<9?'sm':''}" style="flex:${u.min}" title="${esc(m.name)}：${l.map(x=>lv[x]).join('→')}"><i style="background:linear-gradient(90deg,${l.map(x=>`var(--lv${x})`).join(',')}${l.length<2?','+`var(--lv${l[0]})`:''})"></i><b>${u.t==='warm'?'暖身':u.t==='wrap'?'總結':esc(m.name)}${u.cont?'（續）':''}</b><span class="d">${esc((m.desc||m.steps.join('・')).replace(/（[^）]*）/g,''))}</span><span class="g">${BP_GIVE[u.t].map(g=>`<span>${g}</span>`).join('')}</span><span class="m">${u.min}′</span></div>`}).join('')}</div></div>`).join('')}
-  <div class="bpF"><p>色條＝練習層次。每個提問都配圖示，學生看著圖示回答；跟讀一律用回音法。</p><button class="btn pri" type="button" id="bpGen" ${$('genBtn').disabled?'disabled':''}>${ic('sparkles')}${$('barMsg').textContent==='先上傳教材'?'先上傳教材':`生成 ${S.sess} 堂課`}</button></div>`;
+  <div class="bpF"><p>色條＝練習層次。每個提問都配圖示，學生看著圖示回答；跟讀用「請跟我說」：聽一句、停一下、在腦中重播再說。</p><button class="btn pri" type="button" id="bpGen" ${$('genBtn').disabled?'disabled':''}>${ic('sparkles')}${$('barMsg').textContent==='先上傳教材'?'先上傳教材':`生成 ${S.sess} 堂課`}</button></div>`;
 }
 function updateBar(){
   const m=hasMaterial(),p=S.peds.length>0,d=S.mods.length>0;
@@ -221,10 +221,10 @@ ${(()=>{const b=bankWords(S.lesson?.id).slice(0,200);return b.length?`- 學生�
 
 【跨教學法的模仿技巧：回音法（Echo Method，史嘉琳）】
 凡是跟讀、模仿、複述的步驟，一律用回音法，不要邊聽邊跟讀：①看懂內容（先聽幾遍、確認意思）→②播一句或半句（老師示範音或朗讀）→③腦中重播（停 2–3 秒，不出聲，仔細回憶聲音）→④開口複述（模仿發音、聲調、語調與斷句）。
-・聽說教學法：用在「模仿與機械操練」，先回音複述構式例句，再做槽位替換。
-・任務教學法：用在前任務的輸入（任務示範的關鍵句）與任務後的語言聚焦（把任務中用到的關鍵句回音複述）。
+・聽說教學法：用在「模仿與機械操練」，先「請跟我說」複述構式例句，再做槽位替換。
+・任務教學法：用在前任務的輸入（任務示範的關鍵句）與任務後的語言聚焦（把任務中用到的關鍵句「請跟我說」複述）。
 ・溝通教學法：用在情境輸入之後、有控制的練習之前。
-步驟名稱可寫「回音複述」，t 要寫出停頓秒數，學生活動 s 要寫「先在腦中重播再說」。
+步驟名稱寫「請跟我說」（給學生看的投影片與老師原話一律說「請跟我說」，不要出現「回音」二字），t 要寫出停頓秒數，學生活動 s 要寫「先在腦中重播再說」。
 
 【教學法（老師選了：${S.peds.map(k=>PED[k].name).join('、')}，要整合使用）】
 ${S.peds.map(k=>`・${PED[k].name}：${PED[k].rule}`).join('\n')}

@@ -491,6 +491,17 @@ details.adv summary::after{content:"＋";color:var(--mute)}details.adv[open] sum
 .bpF{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.bpF p{flex:1;margin:0;font-size:13px;color:var(--mute);min-width:12em}
 @media(max-width:999px){#bpGen{display:none}}
 @media(max-width:560px){.bpS{grid-template-columns:minmax(0,1fr)}.bpT{flex-wrap:wrap}.bpB{flex:1 1 100%!important;min-height:0}.bpB.sm{flex:1 1 30%!important}}
+.echo{position:fixed;inset:0;z-index:85;background:rgb(10 20 22/.55);display:grid;place-items:center;padding:16px}
+.ec-in{background:var(--card);border-radius:22px;padding:18px 22px;width:min(920px,100%);box-shadow:0 20px 60px rgb(0 0 0/.3)}
+.ec-h{display:flex;align-items:center;gap:8px;color:var(--qing)}.ec-h b{font-size:18px}.ec-h em{margin-left:auto;font-style:normal;color:var(--mute)}
+.ec-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;list-style:none;padding:0;margin:14px 0}
+.ec-steps li{display:flex;align-items:center;justify-content:center;gap:6px;padding:10px;border-radius:12px;background:var(--bg);color:var(--mute);font-weight:700;font-size:clamp(15px,1.8vw,20px)}
+.ec-steps li.on{background:var(--qing);color:#fff}.ec-steps li.ok{color:var(--qing)}.ec-steps li:last-child.on{background:var(--zhu)}
+.ec-zh{position:relative;text-align:center;font-size:clamp(30px,5vw,64px);line-height:1.3;padding:18px 8px;min-height:1.6em}
+.ec-zh.blur .ec-t{filter:blur(14px);opacity:.35}
+.ec-n{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(60px,9vw,120px);font-weight:900;color:var(--qing)}
+.ec-py{text-align:center;color:var(--mute);font-size:clamp(16px,2vw,22px)}
+.ec-b{display:flex;gap:10px;justify-content:center;margin-top:14px}
 .qc-row{display:flex;gap:14px;align-items:center}.qc-row .qc-q{flex:1}
 .qc-cue{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:84px;padding:8px 10px;border-radius:14px;background:var(--qsoft);color:var(--qing)}.qc-cue .ico{font-size:54px;width:auto;height:auto}.qc-cue span{font-size:15px;font-weight:700;color:var(--ink);text-align:center;line-height:1.2}
 .acue{display:inline-flex;align-items:center;gap:2px;margin-right:6px;padding:0 6px;border-radius:6px;background:var(--qsoft);color:var(--qing);font-size:12px}.acue .ico{font-size:15px;width:auto;height:auto}
