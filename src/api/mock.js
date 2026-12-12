@@ -205,6 +205,12 @@ export async function createMockApi() {
     },
 
     // ---------- AI（假資料：回傳示範內容） ----------
+    async image(prompt) {
+      // 預覽模式：不呼叫 AI，回傳一張示意線條圖
+      await sleep(900)
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1536 1024"><rect width="1536" height="1024" fill="#fff"/><g fill="none" stroke="#111" stroke-width="6" stroke-linecap="round"><path d="M80 860H1456"/><path d="M200 860V420h420v440M180 420l230-160 230 160"/><circle cx="1000" cy="520" r="60"/><path d="M1000 580v170M1000 640l-80 70M1000 640l80 70M1000 750l-60 110M1000 750l60 110"/><path d="M1180 760h180l-20 100h-140z"/><circle cx="1230" cy="730" r="30"/><circle cx="1300" cy="730" r="30"/></g></svg>`
+      return 'data:image/svg+xml;base64,' + btoa(svg)
+    },
     async ai(task, prompt) {
       await sleep(task === 'qa' ? 500 : 1400)
       if (task === 'qa') return JSON.stringify({ q: '你週末想去哪裡？你想在那裡做什麼？', hint: '用「去＋地方＋做事」回答', model: '我週末想去市集買水果。' })

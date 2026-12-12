@@ -3,7 +3,7 @@
 // 投影片內容仍由原作的 slideHtml() 產生
 
 export function initDeck(ctx) {
-  const { S, $, esc, ic, toast, MODS, MODES, PED, slideHtml, speakLines, P, AU, markModel, addScene, SCENE_TYPES, stopSpeak } = ctx
+  const { S, $, esc, ic, toast, MODS, MODES, PED, slideHtml, speakLines, P, AU, markModel, addScene, addArt, SCENE_TYPES, stopSpeak } = ctx
   const D = {}
   const st = { toc: window.matchMedia('(max-width:900px)').matches ? false : localStorage.getItem('hb-toc') !== '0', ask: true, qi: {}, showA: false, pick: '', proj: false, more: false }
   S.showTr = localStorage.getItem('hb-tr') === '1'
@@ -19,22 +19,23 @@ export function initDeck(ctx) {
     ['ans', 'eye', '答案', 1, 'A', 0],
     ['pick', 'dice', '抽學號', 1, 'R', 0],
     ['lbl', 'eye-off', '遮詞語', 1, 'H', 0],
+    ['art', 'palette', '插畫', 1, '', 0],
     ['play', 'player-play', '朗讀', 0, '', 0],
     ['py', 'abc', '拼音', 0, 'P', 1],
     ['tr', 'language', '翻譯', 0, 'T', 1],
     ['slow', 'volume', '慢速', 0, '', 1],
     ['rec', 'microphone', '錄示範音', 1, '', 1],
   ]
-  const on = { toc: () => st.toc, py: () => S.showPy, tr: () => S.showTr, slow: () => S.slow, ask: () => st.ask, ans: () => st.showA, lbl: () => !!S.hideLbl, rec: () => !!S.recMode, more: () => st.more }
-  const keyHtml = ([id, icon, name, , key]) => `<button type="button" class="key ${id === 'rec' && S.recMode ? 'reckey' : ''}" data-k="${id}" ${on[id] ? `aria-pressed="${!!on[id]()}"` : ''} title="${name}${key ? `（鍵盤 ${key}）` : ''}">${ic(icon)}<span>${name}</span></button>`
+  const on = { toc: () => st.toc, py: () => S.showPy, tr: () => S.showTr, slow: () => S.slow, ask: () => st.ask, ans: () => st.showA, lbl: () => !!S.hideLbl, art: () => { const sc = S.slides[S.slide]?.scene; return !!(sc && sc.img && sc.useImg !== false) }, rec: () => !!S.recMode, more: () => st.more }
+  const keyHtml = ([id, icon, name, , key]) => { if (id === 'art') { const sc = S.slides[S.slide]?.scene; name = sc && sc.img ? '插畫' : '加插畫' } return `<button type="button" class="key ${id === 'rec' && S.recMode ? 'reckey' : ''}" data-k="${id}" ${on[id] ? `aria-pressed="${!!on[id]()}"` : ''} title="${name}${key ? `（鍵盤 ${key}）` : ''}">${ic(icon)}<span>${name}</span></button>` }
   function bar() {
     const t = isT(); const x = S.slides[S.slide]
-    const vis = KEYS.filter((k) => (k[3] === 0 || (k[3] === 1 && t)) && (k[0] !== 'lbl' || (x && x.kind === 'scene')))
+    const vis = KEYS.filter((k) => (k[3] === 0 || (k[3] === 1 && t)) && ((k[0] !== 'lbl' && k[0] !== 'art') || (x && x.kind === 'scene')))
     const main = t ? vis.filter((k) => !k[5]) : vis
     const more = t ? vis.filter((k) => k[5]) : []
     $('deckbar').innerHTML = `<div class="keys">${main.map(keyHtml).join('')}${t ? `<button type="button" class="key" data-k="more" aria-pressed="${st.more}" aria-expanded="${st.more}">${ic('settings')}<span>更多</span></button>` : ''}</div>
     ${t ? `<div class="keys2"><button type="button" class="key go ${st.proj ? 'on' : ''}" data-k="proj" title="全螢幕上課（鍵盤 F，Esc 結束）">${ic(st.proj ? 'x' : 'presentation')}<span>${st.proj ? '結束上課' : '開始上課'}</span></button></div>` : ''}
-    ${t && st.more ? `<div class="morebar">${more.map(keyHtml).join('')}<label class="small" title="抽學號的範圍">學號 1–<input type="number" id="pickN" min="2" max="60" value="${esc(localStorage.getItem('hb-pickn') || '20')}"></label><button type="button" class="key sm" id="dlDeck2" title="下載成單一 HTML 檔，離線放映">${ic('download')}<span>下載簡報</span></button></div>` : ''}
+    ${t && st.more ? `<div class="morebar">${more.map(keyHtml).join('')}<label class="small" title="抽學號的範圍">學號 1–<input type="number" id="pickN" min="2" max="60" value="${esc(localStorage.getItem('hb-pickn') || '20')}"></label>${x && x.scene && x.scene.img ? `<button type="button" class="key sm" data-k="redraw">${ic('refresh')}<span>重畫插畫</span></button>` : ''}<button type="button" class="key sm" id="dlDeck2" title="下載成單一 HTML 檔，離線放映">${ic('download')}<span>下載簡報</span></button></div>` : ''}
     ${t && S.recMode ? `<div class="recbar">${ic('microphone')}<span><b>錄示範音：</b>點投影片、提問卡或學習單上的句子、生詞、提問，就能錄您的聲音。錄好的會出現小紅點，上課朗讀時播放您的錄音。</span><button type="button" class="btn sm" data-k="rec">完成</button></div>` : ''}`
   }
   $('deckbar').addEventListener('click', (e) => {
@@ -54,6 +55,8 @@ export function initDeck(ctx) {
     else if (k === 'proj') return proj(!st.proj)
     else if (k === 'more') st.more = !st.more
     else if (k === 'lbl') S.hideLbl = !S.hideLbl
+    else if (k === 'art') return addArt(S.slides[S.slide]?.scene, false)
+    else if (k === 'redraw') return addArt(S.slides[S.slide]?.scene, true)
     else if (k === 'rec') { S.recMode = !S.recMode; document.body.classList.toggle('recmode', S.recMode); stopSpeak && stopSpeak(); ctx.renderSheet && ctx.renderSheet() }
     D.render()
   }
@@ -97,7 +100,7 @@ export function initDeck(ctx) {
     $('toc').innerHTML = `<div class="toc-h">${ic('layout-list')}<b>主題目錄</b></div>${groups().map((g) => {
       const here = cur >= g.first && cur <= g.last
       return `<div class="tg ${here ? 'here' : ''}"><button type="button" class="tg-h" data-go="${g.first}">${ic(g.icon)}<span><b>${esc(g.name)}</b>${g.u >= 0 && g.title !== g.name ? `<small>${esc(g.title)}</small>` : ''}</span>${g.min ? `<em>${g.min}′</em>` : ''}</button>
-      ${g.steps.length > 1 || (g.steps.length && g.u >= 0) ? `<ol>${g.steps.map((s, j) => { const nx = g.steps[j + 1]; const act = cur >= s.first && cur < (nx ? nx.first : g.last + 1); return `<li><button type="button" data-go="${s.first}" class="${act ? 'on' : ''}">${esc(s.name)}</button></li>` }).join('')}</ol>` : ''}${isT() && g.u >= 0 && SCENE_TYPES.includes(L.units[g.u].type) && !L.units[g.u].scene ? `<button type="button" class="tg-add" data-scene="${g.u}">${ic('plus')}加情境圖提問</button>` : ''}</div>`
+      ${g.steps.length > 1 || (g.steps.length && g.u >= 0) ? `<ol>${g.steps.map((s, j) => { const nx = g.steps[j + 1]; const act = cur >= s.first && cur < (nx ? nx.first : g.last + 1); return `<li><button type="button" data-go="${s.first}" class="${act ? 'on' : ''}">${esc(s.name)}</button></li>` }).join('')}</ol>` : ''}${isT() && g.u >= 0 && SCENE_TYPES.includes(L.units[g.u].type) && (L.units[g.u].type === 'cx' ? (L.units[g.u].scenes || (L.units[g.u].scene ? [L.units[g.u].scene] : [])).length < Math.min(3, L.cx.length) : !(L.units[g.u].scenes || []).length && !L.units[g.u].scene) ? `<button type="button" class="tg-add" data-scene="${g.u}">${ic('plus')}${L.units[g.u].type === 'cx' ? '每個句型加一張情境圖' : '加情境圖提問'}</button>` : ''}</div>`
     }).join('')}`
     $('toc').querySelector('.tg.here')?.scrollIntoView({ block: 'nearest' })
   }

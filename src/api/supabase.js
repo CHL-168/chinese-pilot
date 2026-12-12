@@ -107,6 +107,7 @@ export function createSupabaseApi(url, key) {
       try { const p = cached || await profile(); if (p.role === 'student') await sb.from('scaffold_events').insert({ assignment_id: aid, student_id: p.id, kind }) } catch { /* 記錄失敗不影響學習 */ }
     },
 
+    async image(prompt) { return (await fn('ai', { task: 'image', prompt })).url },
     async ai(task, prompt, files = []) { return (await fn('ai', { task, prompt, files })).text },
   }
 }

@@ -96,9 +96,9 @@ const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.
 const S={src:'photo',images:[],fileName:'',fileText:'',pdfPages:[],tbcl:'2',lang:'en',min:50,peds:['tblt','cxg'],mods:['vocab','dialogue','cx'],eng:'claude',
   key:'',model:'gemini-3-flash-preview',remember:false,lowerKnown:true,bankText:'',rec:6,teacher:true,stuPrev:false,lesson:null,showPy:true,slow:false,ans:{},cando:{},slide:0,busy:{}};
 const saved=store.get('hybkt2_settings',{});
-for(const k of ['tbcl','lang','min','peds','mods','model','eng','lowerKnown','bankText','rec'])if(saved[k]!=null)S[k]=saved[k];
+for(const k of ['tbcl','lang','min','peds','mods','model','eng','lowerKnown','bankText','rec','art'])if(saved[k]!=null)S[k]=saved[k];
 try{const k=localStorage.getItem('hybkt_key');if(k){S.key=k;S.remember=true}else{const s2=sessionStorage.getItem('hybkt_key');if(s2)S.key=s2}}catch(e){}
-const saveSettings=()=>store.set('hybkt2_settings',{tbcl:S.tbcl,lang:S.lang,min:S.min,peds:S.peds,mods:S.mods,model:S.model,eng:S.eng,lowerKnown:S.lowerKnown,bankText:S.bankText,rec:S.rec});
+const saveSettings=()=>store.set('hybkt2_settings',{tbcl:S.tbcl,lang:S.lang,min:S.min,peds:S.peds,mods:S.mods,model:S.model,eng:S.eng,lowerKnown:S.lowerKnown,bankText:S.bankText,rec:S.rec,art:!!S.art});
 let PUB=[];try{PUB=JSON.parse(document.getElementById('pubdata').textContent||'[]');if(!Array.isArray(PUB))PUB=[]}catch(e){PUB=[]}
 function saveKey(){try{localStorage.removeItem('hybkt_key');sessionStorage.removeItem('hybkt_key');if(S.key)(S.remember?localStorage:sessionStorage).setItem('hybkt_key',S.key)}catch(e){}}
 let sampleFn=null,dlFn=null,artFn=null,imgMax=0,ctl=null;
@@ -301,25 +301,27 @@ function normUnit(R,u){
 
 /* ---------- [平台] 情境線條圖與看圖提問 ---------- */
 const SCENE_TYPES=['vocab','dialogue','reading','cx','comm'];
-function scenePrompt(L,u){
+function scenePrompt(L,u,c){
   const core={tbcl:L.tbcl,title:L.title,vocab:L.vocab.map(v=>`${v.w}（${v.py}）`),cx:L.cx.map(c=>c.form+'：'+c.meaning),text:L.text.lines.slice(0,12).map(l=>(l.sp?l.sp+'：':'')+l.zh)};
   return `你是資深的臺灣華語教學（TCFL）老師。請為下面這個教學模組設計一張「情境線條圖」，以及老師看著圖向全班提問的問題，讓學生用剛學的詞彙與構式回答。只回覆一個 JSON 物件。
 
 【學生】TBCL 第 ${L.tbcl} 級；全部用繁體中文、臺灣用語；用詞不可超出程度太多。
 【整堂課】${JSON.stringify(core)}
 【這個模組】${MODS[u.type].name}・${u.title}；目標：${u.goal}
-
+${c?`【這張圖專門練習的構式】${c.form}（${c.meaning}）；例句：${(c.ex||[]).map(e=>e.zh).join(' ')}
+這張圖的大原則：一張圖要能讓學生用「同一個構式」說出好幾個「不同」的句子。畫面裡要放可以互相比較、或可以替換槽位的人與物（例如不同的價錢、大小、地點、時間，或不同人物在做不同的事），讓每一題明知故問都引出一個內容不同、但構式相同的句子；索取性問題也用這個構式。每題 target 都寫這個構式。
+`:''}
 【要求】
 1. place：情境地點（例：市集、咖啡店、教室）；placeIcon 從圖示清單挑一個。
 2. items：畫面上的 4–8 個人或東西。icon 一定要從圖示清單挑（人物用 man、woman、mood-kid、old、user 等）；label＝中文名稱，盡量用本課生詞；tag＝畫面上看得到的小標示（價錢、數量、時間、地點等，沒有就空白）——明知故問會用到的資訊一定要寫進 tag，學生才看得到；say＝人物說的話（只有人物需要，可空白）。
-3. qs：5–6 題，順序是先「明知故問」再「索取性問題」。
-   ・type=display（明知故問，2–3 題）：答案就在圖上（名稱、價錢、比較、位置），老師明知答案，用來確認學生能用目標詞彙或構式說出來。
-   ・type=ref（索取性問題，2–3 題）：問學生自己的經驗、喜好或意見，老師不知道答案，學生要用同樣的構式說自己的事。
+3. qs：一共 5 題，順序是先 3 題「明知故問」、再 2 題「索取性問題」。
+   ・type=display（明知故問，3 題）：答案就在圖上（名稱、價錢、比較、位置），老師明知答案，用來確認學生能用目標詞彙或構式說出來。
+   ・type=ref（索取性問題，2 題）：問學生自己的經驗、喜好或意見，老師不知道答案，學生要用同樣的構式說自己的事。
    ・每題：q＝老師的原話（短、口語）；a＝用目標構式的參考答案（ref 題給句型示範，例：「我覺得……比……便宜，因為……」）；target＝這題練習的生詞或構式（照整堂課 vocab 的詞或 cx 的公式）。
 圖示清單：${CONTENT_ICONS.join(',')}
 
 【JSON 格式】
-{"scene":{"place":"","placeIcon":"building-store","items":[{"icon":"apple","label":"蘋果","tag":"一斤 60 元","say":""}],"qs":[{"type":"display","q":"","a":"","target":""}]}}
+{"scene":{"form":"","place":"","placeIcon":"building-store","items":[{"icon":"apple","label":"蘋果","tag":"一斤 60 元","say":""}],"qs":[{"type":"display","q":"","a":"","target":""}]}}
 只回覆 JSON。`;
 }
 function normScene(R){
@@ -328,24 +330,57 @@ function normScene(R){
   const qs=A(x.qs).map(q=>({type:q.type==='ref'?'ref':'display',q:s(q.q),a:s(q.a),target:s(q.target)})).filter(q=>q.q).slice(0,8);
   if(items.length<2||!qs.length)return null;
   qs.sort((a,b)=>(a.type==='ref')-(b.type==='ref'));
-  return{place:s(x.place)||'情境',icon:icn(s(x.placeIcon||x.icon),'map-pin'),items,qs};
+  const dq=qs.filter(q=>q.type==='display'),rq=qs.filter(q=>q.type==='ref'); // 明知故問 3 題、索取性問題 2 題
+  qs.splice(0,qs.length,...dq.slice(0,3),...rq.slice(0,2));
+  return{place:s(x.place)||'情境',icon:icn(s(x.placeIcon||x.icon),'map-pin'),items,qs,form:s(x.form)};
 }
 function mockScene(L){ // 預覽模式：不呼叫 AI，用生詞拼出簡單情境
   const v=L.vocab.slice(0,6);if(v.length<2)return null;
   const cx=L.cx[0];
   return{place:L.title.replace(/^第.+?課\s*/,'')||'情境',icon:'map-pin',items:v.map(x=>({icon:x.icon||'photo',label:x.w,tag:'',say:''})),
-    qs:[{type:'display',q:'這是什麼？',a:`這是${v[0].w}。`,target:v[0].w},{type:'display',q:`哪一個是「${v[1].w}」？`,a:`這個是${v[1].w}。`,target:v[1].w},
+    qs:[{type:'display',q:'這是什麼？',a:`這是${v[0].w}。`,target:v[0].w},{type:'display',q:`哪一個是「${v[1].w}」？`,a:`這個是${v[1].w}。`,target:v[1].w},{type:'display',q:`這是什麼？`,a:`這是${(v[2]||v[0]).w}。`,target:(v[2]||v[0]).w},
       {type:'ref',q:`你喜歡${v[0].w}嗎？為什麼？`,a:`我喜歡／不喜歡${v[0].w}，因為……`,target:v[0].w},...(cx?[{type:'ref',q:`請用「${cx.form.replace(/\s/g,'')}」說一說你自己的事。`,a:cx.ex?.[0]?.zh||'',target:cx.form}]:[])]};
 }
-async function genScene(L,u,signal){
-  if(api.mode==='mock')return mockScene(L);
-  return normScene(await callAI(scenePrompt(L,u),[],null,signal,'unit'));
+const scenesOf=u=>u.scenes||(u.scene?[u.scene]:[]);
+async function genScene(L,u,signal,c){
+  if(api.mode==='mock'){const m=mockScene(L);if(m&&c)Object.assign(m,{form:c.form,place:`${m.place}・${c.name||c.form}`});return m}
+  const r=normScene(await callAI(scenePrompt(L,u,c),[],null,signal,'unit'));if(r&&c)r.form=c.form;return r;
+}
+// 句型（構式）模組：每個構式一張圖（同一構式做多句演練）；其他模組一張主圖
+async function genScenes(L,u,signal){
+  const cs=u.type==='cx'?L.cx.slice(0,3):[];
+  const have=scenesOf(u);
+  const todo=cs.length?cs.filter(c=>!have.some(x=>x.form===c.form)):(have.length?[]:[null]);
+  const got=(await Promise.all(todo.map(c=>genScene(L,u,signal,c||undefined).catch(e=>{if(signal&&signal.aborted)throw e;return null})))).filter(Boolean);
+  const all=[...have,...got];
+  if(cs.length)all.sort((a,b)=>cs.findIndex(c=>c.form===a.form)-cs.findIndex(c=>c.form===b.form));
+  return all;
 }
 async function addScene(ui){
   const L=S.lesson,u=L.units[ui];if(!u)return;
   toast('正在設計情境圖與提問…',15000);
-  try{const sc=await genScene(L,u);if(!sc)throw{code:'invalid_json'};u.scene=sc;await P.persist(L);S.slides=flatSlides();const j=S.slides.findIndex(x=>x.kind==='scene'&&x.u===ui);if(j>=0)S.slide=j;renderSlides();renderPlan();toast('已加入情境提問頁')}
+  try{const n0=scenesOf(u).length;const sc=await genScenes(L,u);if(sc.length<=n0)throw{code:'invalid_json'};u.scenes=sc;delete u.scene;await P.persist(L);S.slides=flatSlides();const j=S.slides.findIndex(x=>x.kind==='scene'&&x.u===ui);if(j>=0)S.slide=j;renderSlides();renderPlan();toast('已加入情境提問頁')}
   catch(e){toast(errMsg(e),6000)}
+}
+
+// [平台] AI 插畫：黑白線條、畫面上不放文字（詞語與價錢由下方標籤顯示）
+const PERSON=/^(man|woman|old|user|users|user-circle|nurse|mood-|baby|friends|walk|run|swimming|yoga|karate|stretching|skateboarding|trekking)/;
+const isPerson=it=>PERSON.test(it.icon)||!!it.say;
+function imagePrompt(sc){
+  const items=sc.items.map((it,i)=>`${i+1}. ${it.label}${isPerson(it)?'（人物'+(it.say?'，正在說話的樣子':'')+'）':''}${it.tag?'（旁邊有一個空白的小牌子，不要寫字）':''}`).join('\n');
+  return `Black-and-white line drawing illustration for a Mandarin Chinese language classroom in Taiwan. Clean, simple, consistent black outlines on a pure white background, no shading, no color, no gray fills, like a friendly textbook illustration. Wide landscape composition; every item is large, clearly separated and easy for the teacher to point at from the back of the classroom. People look like ordinary people in Taiwan.
+ABSOLUTELY NO TEXT anywhere: no Chinese characters, no letters, no numbers, no writing on signs, tags, boards or packages (leave them blank).
+場景：${sc.place}（臺灣）
+畫面中要有（由左到右排列，每一樣都清楚可見）：
+${items}`;
+}
+async function genArt(sc){const url=await api.image(imagePrompt(sc));if(!url)throw{code:'invalid_json'};sc.img=url;sc.useImg=true;return sc}
+async function addArt(sc,redo){
+  if(!sc)return;if(sc.img&&!redo){sc.useImg=!sc.useImg;await P.persist(S.lesson);renderSlides();return}
+  if(!confirm(`${redo?'重新':''}產生這張情境圖的 AI 黑白線條插畫？\n約需 20–40 秒，會使用一次 AI 額度。畫面上不會有文字，詞語與價錢顯示在圖下方的標籤。`))return;
+  sc.busy=1;renderSlides();
+  try{await genArt(sc);toast('插畫完成')}catch(e){toast(errMsg(e),6000)}
+  delete sc.busy;await P.persist(S.lesson);renderSlides();
 }
 
 /* ---------- generate ---------- */
@@ -375,7 +410,8 @@ async function generate(){
       ovList(items);
     }));
     const sc=L.units.filter(u=>u.state==='ok'&&SCENE_TYPES.includes(u.type)); // [平台] 情境線條圖
-    if(sc.length){$('ovNote').textContent='設計情境圖與看圖提問…';await Promise.all(sc.map(async u=>{try{u.scene=await genScene(L,u,sig)}catch(e){if(sig.aborted)throw e}}))}
+    if(sc.length){$('ovNote').textContent='設計情境圖與看圖提問…';await Promise.all(sc.map(async u=>{try{u.scenes=await genScenes(L,u,sig)}catch(e){if(sig.aborted)throw e}}))}
+    if(S.art){const all=L.units.flatMap(u=>u.scenes||[]);if(all.length){$('ovNote').textContent=`繪製情境插畫（${all.length} 張）…`;await Promise.all(all.map(sc=>genArt(sc).catch(e=>{if(sig.aborted)throw e})))}}
     const fails=L.units.filter(u=>u.state==='fail').length;
     L.id='L'+Date.now().toString(36);L.at=Date.now();
     S.lesson=L;S.ans={};S.cando={};S.slide=0;store.set('hybkt2_last',L);addHist(L);
@@ -401,7 +437,14 @@ async function regenUnit(i,extra=''){
 const pedTags=a=>(a||[]).map(k=>`<span class="tag ${k}">${PED[k].name}</span>`).join('');
 const modeTag=m=>`<span class="mode">${ic(MODES[m][1])}${MODES[m][0]}</span>`;
 const flatSlides=()=>{const L=S.lesson;const out=[{kind:'cover',icon:'school',title:L.title,lines:[],words:[],qs:[],moves:[],items:[],ped:L.peds,note:L.summary,why:'開場說明本課目標與成果。',u:-1,step:'',mode:'class',min:0,prompt:''}];
-  L.units.forEach((u,ui)=>{u.slides.forEach(x=>out.push({...x,u:ui}));if(u.scene)out.push({kind:'scene',u:ui,scene:u.scene,step:'情境提問',icon:u.scene.icon,title:`看圖說說：${u.scene.place}`,lines:[],words:[],qs:[],moves:[],items:[],ped:u.ped,mode:'class',min:0,prompt:'',note:'先問明知故問的問題（答案在圖上），確認學生說得出目標詞彙和構式；再問索取性問題，請學生用同樣的構式說自己的事。可以按「遮詞語」讓學生自己說出名稱。',why:'展示性問題練形式，參考性問題引出真實溝通（Long & Sato, 1983）。'})});return out};
+  const sceneSlide=(u,ui,sc)=>({kind:'scene',u:ui,scene:sc,step:sc.form?'情境提問：'+sc.form.replace(/\s/g,''):'情境提問',icon:sc.icon,title:`看圖說說：${sc.place}`,lines:[],words:[],qs:[],moves:[],items:[],form:'',ped:u.ped,mode:'class',min:0,prompt:'',note:sc.form?`這張圖專門練「${sc.form}」：每題明知故問請學生說出不同的句子，但都用同一個構式；再用索取性問題讓學生用這個構式說自己的事。`:'先問明知故問的問題（答案在圖上），確認學生說得出目標詞彙和構式；再問索取性問題，請學生用同樣的構式說自己的事。可以按「遮詞語」讓學生自己說出名稱。',why:'展示性問題練形式，參考性問題引出真實溝通（Long & Sato, 1983）。'});
+  const nf=f=>String(f||'').replace(/\s/g,'');
+  L.units.forEach((u,ui)=>{const scs=scenesOf(u);const used=new Set();
+    u.slides.forEach((x,k)=>{out.push({...x,u:ui});
+      // 句型頁之後接該構式的情境圖（同一構式的最後一頁之後）
+      if(x.form){const sc=scs.find(z=>z.form&&nf(z.form)===nf(x.form)&&!used.has(z));const nextSame=u.slides.slice(k+1).some(y=>nf(y.form)===nf(x.form));if(sc&&!nextSame){used.add(sc);out.push(sceneSlide(u,ui,sc))}}});
+    scs.filter(z=>!used.has(z)).forEach(sc=>out.push(sceneSlide(u,ui,sc)))});
+  return out};
 const flatQuiz=()=>S.lesson.units.flatMap((u,ui)=>u.quiz.map((q,qi)=>({...q,u:ui,qi,key:`u${ui}q${qi}`})));
 function showOut(){
   if(!S.lesson)return;P.hideViews();
@@ -438,6 +481,8 @@ const trBlock=t=>S.showTr&&t?`<span class="trl">${esc(t)}</span>`:'';
 const vocabOf=w=>S.lesson.vocab.find(v=>v.w===w);
 function formHtml(f){return String(f).split(/[＋+]/).map(p=>p.trim()).filter(Boolean).map(p=>{const m=p.match(/^[［\[](.+)[］\]]$/);return m?`<span class="slot">${esc(m[1])}</span>`:`<span>${esc(p)}</span>`}).join('<span class="plus">＋</span>')}
 function sceneHtml(sc){
+  if(sc.busy)return `<div class="scene img"><div class="sc-wait">${ic('clock-hour-4')}正在繪製插畫，約 20–40 秒…</div></div>`;
+  if(sc.img&&sc.useImg!==false)return `<div class="scene img ${S.hideLbl?'nolbl':''}"><img src="${esc(sc.img)}" alt="${esc(sc.place)}的情境插畫"><div class="sc-legend">${sc.items.map(it=>`<button type="button" class="sc-chip ${isPerson(it)?'person':''}" data-say="${esc(it.label)}">${ic(it.icon)}<b>${esc(it.label)}</b>${it.tag?`<span class="sc-tag">${esc(it.tag)}</span>`:''}${it.say?`<i class="q">「${esc(it.say)}」</i>`:''}</button>`).join('')}</div></div>`;
   return `<div class="scene ${S.hideLbl?'nolbl':''}"><div class="sc-items n${sc.items.length}">${sc.items.map(it=>`<button type="button" class="sc-it" data-say="${esc(it.label)}"><span class="sc-ic">${ic(it.icon)}</span>${it.say?`<span class="sc-bub">${esc(it.say)}</span>`:''}<b class="sc-l">${esc(it.label)}</b>${it.tag?`<span class="sc-tag">${esc(it.tag)}</span>`:''}</button>`).join('')}</div><div class="sc-ground"></div></div>`;
 }
 function slideHtml(x,i,n){
@@ -709,7 +754,8 @@ $('copyPlan').addEventListener('click',async()=>{try{await navigator.clipboard.w
 if(import.meta.env.DEV)window.__S=S; // 開發測試用
 const AU=initAudio({$,esc,ic,toast,getApi:()=>api});
 const P=initPlatform({S,$,esc,ic,toast,store,MODS,PED,SKILLS,TBCL,clean,paintIcons,showOut,showPrep,showHome,selTab,renderSheet,rerenderQ,updScore,flatQuiz,addHist,getDemo:()=>DEMO,getApi:()=>api,bankWords});
-const D=initDeck({S,$,esc,ic,toast,MODS,MODES,PED,pedTags,slideHtml,speakLines,say,vocabOf,renderSheet,P,AU,markModel,addScene,SCENE_TYPES,stopSpeak});
+const D=initDeck({S,$,esc,ic,toast,MODS,MODES,PED,pedTags,slideHtml,speakLines,say,vocabOf,renderSheet,P,AU,markModel,addScene,addArt,SCENE_TYPES,stopSpeak});
+$('artChk').checked=!!S.art;$('artChk').addEventListener('change',e=>{S.art=e.target.checked;saveSettings()});
 const O=initOral({S,$,esc,ic,toast,AU,P,textKey,getApi:()=>api,renderSheet,renderSlides:()=>D.render(),flatQuiz});
 function renderSlides(){D.render()}
 function goSlide(i){D.go(i)}
