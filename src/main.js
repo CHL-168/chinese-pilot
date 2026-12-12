@@ -7,7 +7,7 @@ import { studentHome, studentPractice } from './student.js'
 import { clearScaffoldBar, applyScript, toggleScript, isSimp } from './scaffold.js'
 import { releaseMic } from './recorder.js'
 
-let api; let me = null
+let api; let me = null; let navSeq = 0
 const app = $('#app')
 
 function header() {
@@ -48,6 +48,7 @@ function loginView() {
 }
 
 async function route() {
+  const seq = ++navSeq
   releaseMic(); clearScaffoldBar(); app.onclick = null; app.oninput = null; app.onchange = null
   const parts = location.hash.replace(/^#\/?/, '').split('/')
   header()
@@ -55,16 +56,19 @@ async function route() {
   if (parts[0] === 'login') return go(me.role === 'student' ? '#/s' : '#/t')
   if (me.role === 'student' && parts[0] !== 's') return go('#/s')
   if (me.role !== 'student' && parts[0] !== 't') return go('#/t')
-  app.innerHTML = '<div class="loading">' + icon('loader-2 spin') + '</div>'
+  // 每次換頁都放進新的容器：還在載入的舊頁面完成後，只會寫進已移除的容器，不會蓋掉新頁面
+  const box = document.createElement('div'); box.className = 'view'; app.replaceChildren(box)
+  box.innerHTML = '<div class="loading">' + icon('loader-2 spin') + '</div>'
   try {
     const [, view, id] = parts
-    if (me.role === 'student') return view === 'a' ? await studentPractice(app, api, id) : await studentHome(app, api, me)
-    if (view === 'c') return await classView(app, api, id)
-    if (view === 'prep') return await prepView(app, api)
-    if (view === 'l') return await lessonView(app, api, id)
-    if (view === 'r') return await resultsView(app, api, id)
-    return await teacherHome(app, api, me)
+    if (me.role === 'student') return view === 'a' ? await studentPractice(box, api, id) : await studentHome(box, api, me)
+    if (view === 'c') return await classView(box, api, id)
+    if (view === 'prep') return await prepView(box, api)
+    if (view === 'l') return await lessonView(box, api, id)
+    if (view === 'r') return await resultsView(box, api, id)
+    return await teacherHome(box, api, me)
   } catch (err) {
+    if (seq !== navSeq) return
     app.innerHTML = `<p class="empty">${esc(err.message)}</p>`
     if (/登入/.test(err.message)) { me = null; go('#/login') }
   }
