@@ -1,51 +1,44 @@
-# 華語備課通（chinese-pilot）設定步驟
+# R96 本機審查／假資料預覽
 
-分成兩部分：**A. 先用假資料預覽前台**（不需要任何帳號）；**B. 設定 Supabase 測試專案**（需要您確認後自己執行）。
+舊 main 的 SETUP.md（Vite、npm run dev、班級 PIN）**不適用於這個新版分支**。新入口是靜態 HTML＋JS 的 `huayu-tongtongtong/launch.html`。
 
-> 安全原則
-> - 前台只會用到 **Project URL** 與 **Publishable key**，這兩個值本來就會出現在網頁中，可以公開。
-> - **OpenAI 金鑰、service_role／secret key、資料庫密碼、STUDENT_PEPPER** 只放在 Supabase 後台，不要貼在對話、程式碼或 `.env.local`。
-> - `.env.local` 已列在 `.gitignore`，不會被提交。
-
----
-
-## A. 假資料預覽（本機）
-
-需要 Node.js 20 以上。
-
-```bash
-cd chinese-pilot
-npm install
-npm run dev          # 開啟終端機顯示的網址，例如 http://localhost:5173
+## 1. 完整公開示範（不需要帳號、後台或 API）
+```sh
+git clone --single-branch --branch review/r96-20261228 https://github.com/CHL-168/chinese-pilot.git
+cd chinese-pilot/huayu-tongtongtong
+python3 -m http.server 8000 --bind 127.0.0.1
 ```
+開啟 http://127.0.0.1:8000/launch.html ，按「免登入體驗」，可檢視《現代社會與科技》98 張簡報、32 組自學、20 題評量、229 份圖音、TBCL 分析、設計理念及來源。這是公開示範，不記錄學習歷程。不要以 `file://` 打開，以免 fetch、音檔被瀏覽器限制。可在瀏覽器開發者工具切換桌面、手機及平板尺寸。
 
-沒有 `.env.local` 時一律使用假資料（畫面右上角會顯示「假資料」）。資料只存在這台裝置的瀏覽器。
+## 2. 實際教師／學生介面，完全隔離假資料
+需要 Node.js 24.24.0（或對應 LTS 環境）、npm、Playwright Chromium。
 
-| 身分 | 登入資料（虛構） |
-| --- | --- |
-| 學生 | 班級代碼 `DEMO01`、學號 `01`（或 `02`、`03`）、PIN `1111`（`2222`、`3333`） |
-| 教師（管理員） | `demo@pilot.test`／`demo1234` |
-
-登入頁有「重設假資料」按鈕，可以回到初始狀態。在網址後加 `?mock` 也能強制使用假資料。
-
----
-
-## B. Supabase 測試專案
-
-請依照 **`DEPLOY.md`**（短版部署說明）操作；審查重點與已知風險見 **`REVIEW.md`**。
-
----
-
-## 檔案位置
-
+```sh
+cd chinese-pilot/huayu-tongtongtong
+npm ci --ignore-scripts
+npx playwright install chromium
+node review/mock-preview.cjs desktop
+# 或平板、手機；關閉上一個審查瀏覽器再啟動
+node review/mock-preview.cjs tablet
+node review/mock-preview.cjs mobile
 ```
-chinese-pilot/
-├── .env.example                 前台環境變數範本（.env.local 不提交）
-├── index.html / src/            前台（Vite）
-├── public/data/                 TBCL 詞表、語法點表、示範教案（JSON）
-├── docs/                        GitHub Pages 建置輸出（npm run build:pages）
-└── supabase/
-    ├── migrations/   001 資料表與 RLS、002 安全強化（評分、次數限制、AI 配額）
-    ├── tests/        rls_test.sql、security_test.sql、concurrency_test.sh
-    └── functions/    ai、roster、student-login，以及 tests/functions.test.ts
+首次安裝依賴需要網路；啟動後所有 app 請求都由 mock 在 Playwright context 攔截，非審查用網域全部封鎖。開啟三個分頁：教師假教材庫（2 張簡報、1 組自學、1 題評量）、假學生座號 1 的「我的課程」、完整版公開示範。可切換教師各功能頁、複製教材、微調及暫存，學生檢視共用簡報並答一題閱讀、交卷。假資料僅在記憶體，關閉視窗、重新啟動即清空。不支援的後台操作明確回應「假資料不實作」，不是正式功能故障。不得輸入真實帳密或個資。可用 `HUAYU_TEST_CHROMIUM=/path/to/Chrome` 選擇既有 Chrome。
+
+## 3. 自動化回歸
+```sh
+npm run test:dec23
+npm run test:assessment
+npm run test:p0
+node review/mock-preview.cjs desktop --smoke
+node review/mock-preview.cjs tablet --smoke
+node review/mock-preview.cjs mobile --smoke
 ```
+全站測試約 30–40 分鐘，依機器而異；FFmpeg 需安裝以供音檔 fixture。原正式來源 R96 的完整 101 檔回歸在本機及 GitHub Actions 皆已通過；審查快照已測三種尺寸 mock smoke，真實設備仍應由審查者操作。參見 `tests/run-all.mjs` 與 `REVIEW.md`。
+
+## 4. 後台測試
+非正式站才可測試。需要 Linux/Docker、Python、Node 22+、psql。
+```sh
+# 從儲存庫根目錄
+bash huayu-tongtongtong/tests/backend-ci/run.sh
+```
+此 harness 建立暫時本機 Supabase，無正式金鑰、無正式資料、無 AI 付費請求；部分歷史基礎 DDL 是 fixture，不是正式庫完整複本。真實後台請參照 DEPLOY.md，不要對 production 執行任何 SQL 或部署。
