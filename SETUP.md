@@ -1,4 +1,4 @@
-# R97 本機審查／假資料預覽
+# R98 本機審查／假資料預覽
 
 舊 main 的 SETUP.md（Vite、npm run dev、班級 PIN）**不適用於這個新版分支**。新入口是靜態 HTML＋JS 的 `huayu-tongtongtong/launch.html`。
 
@@ -8,7 +8,7 @@ git clone --single-branch --branch review/r96-20261228 https://github.com/CHL-16
 cd chinese-pilot/huayu-tongtongtong
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
-開啟 http://127.0.0.1:8000/launch.html ，按「免登入體驗」，可檢視《現代社會與科技》98 張簡報、32 組自學、20 題評量、229 份圖音、TBCL 分析、設計理念及來源。這是公開示範，不記錄學習歷程。不要以 `file://` 打開，以免 fetch、音檔被瀏覽器限制。可在瀏覽器開發者工具切換桌面、手機及平板尺寸。
+開啟 http://127.0.0.1:8000/launch.html ，按「免登入體驗」，可檢視《現代社會與科技》98 張簡報、32 組自學、20 題評量、318 份圖音、TBCL 分析、設計理念及來源。這是公開示範，不記錄學習歷程。不要以 `file://` 打開，以免 fetch、音檔被瀏覽器限制。可在瀏覽器開發者工具切換桌面、手機及平板尺寸。
 
 ## 2. 實際教師／學生介面，完全隔離假資料
 需要 Node.js 24.24.0（或對應 LTS 環境）、npm、Playwright Chromium。
@@ -33,7 +33,7 @@ node review/mock-preview.cjs desktop --smoke
 node review/mock-preview.cjs tablet --smoke
 node review/mock-preview.cjs mobile --smoke
 ```
-全站測試約 30–40 分鐘，依機器而異；FFmpeg 需安裝以供音檔 fixture。R97 發布用 GitHub Actions 101 檔回歸已通過；審查快照已測三種尺寸 mock smoke，真實設備仍應由審查者操作。參見 `tests/run-all.mjs` 與 `REVIEW.md`。
+全站測試約 30–40 分鐘，依機器而異；FFmpeg 需安裝以供音檔 fixture。R98 發布用 GitHub Actions 104 檔回歸及評量專項、本機分段完整104檔均通過；審查快照已測三種尺寸 mock smoke，真實設備仍應由審查者操作。參見 `tests/run-all.mjs` 與 `REVIEW.md`。
 
 ## 4. 後台測試
 非正式站才可測試。需要 Linux/Docker、Python、Node 22+、psql。
@@ -42,3 +42,9 @@ node review/mock-preview.cjs mobile --smoke
 bash huayu-tongtongtong/tests/backend-ci/run.sh
 ```
 此 harness 建立暫時本機 Supabase，無正式金鑰、無正式資料、無 AI 付費請求；部分歷史基礎 DDL 是 fixture，不是正式庫完整複本。真實後台請參照 DEPLOY.md，不要對 production 執行任何 SQL 或部署。
+
+## R98 審查更新（12/28 晚間）
+
+本版本中，完整示範仍為 98 張簡報、32 組自學、20 題評量；229 份原資源保留，另增 89 份詞句語音引用，共 318 份。第一組詞彙由 23 頁調整為 9 頁，第 4 頁開始同情境練習；完整原文、例句皆仍可在教材視窗回查。教師端新建教材必須主動選擇 TBCL 級別，核准與發放分開。學習介面提供英／越／印尼／日語輔助；缺少核對譯文時明示，不將英文冒稱其他語言。口語依程度及題型 30–90 秒，B1 整合任務 60 秒。
+
+新增三個 SQL 遷移檔案（只更新函式和驗證契約，不遷移既有學生紀錄）。本機假資料功能不需要執行 SQL，正式後端已於 12/28 完成授權遷移及 readback；本機 mock 不得連接正式站。

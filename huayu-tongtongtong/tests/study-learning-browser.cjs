@@ -23,7 +23,7 @@ const errors=[],ai=[],writes=[];const studyRoutes=new Map(),studyEvents=[],class
 async function make(width,{offlineProgress=false}={}){const p=await b.newPage({viewport:{width,height:820}});p.setDefaultTimeout(8000);p.on('pageerror',e=>errors.push(e.message));
  await p.route('**/*',async r=>{const q=r.request(),u=new URL(q.url());if(u.href===main)return r.fulfill({body:html,contentType:'text/html; charset=utf-8'});
   if(u.origin===new URL(main).origin&&/\/(?:site-ui-language\.js|course-home\.js|course-home\.css)$/.test(u.pathname))return r.fulfill({body:fs.readFileSync(require('node:path').join(__dirname,'..',u.pathname.split('/').pop())),contentType:u.pathname.endsWith('.css')?'text/css':'application/javascript'});
-  if(u.hostname!=='review-fixture.supabase.co')return r.fulfill({status:404,body:''});
+  if(u.hostname!=='gwfgsooznfdhouzvyjnl.supabase.co')return r.fulfill({status:404,body:''});
   if(q.method()==='OPTIONS')return r.fulfill({status:204,headers});
   const f=q.postDataJSON()||{},op=u.pathname.split('/').pop(),keys=f.p_token===articleKey?article:weekend;let j;
   if(u.pathname.includes('/functions/')){ai.push(op);return r.fulfill({status:500,headers,json:{error:'AI forbidden in learner harness'}});}
@@ -174,9 +174,15 @@ async function make(width,{offlineProgress=false}={}){const p=await b.newPage({v
  },{classId,releaseId});
  assert.equal(await p.locator('#tbcl').inputValue(),'','new material requires explicit teacher level');
  assert.equal(await p.evaluate(()=>readTBCLThemes().length),0);
+ assert.equal(await p.locator('#issue-host-study').evaluate(e=>e.open),false,'empty generation screen starts compact');
+ // From the class course library, selecting an existing approved version must
+ // explicitly reveal the collapsed distribution panel, even with an empty draft.
+ await p.evaluate(()=>{showStage('courses');drawCourseLibrary(teacherView);});
+ await p.locator('#saved-courses').getByRole('button',{name:'發放自學',exact:true}).click();
+ assert.equal(await p.locator('#issue-host-study').evaluate(e=>e.open),true);
+ assert.equal(await p.locator('#units').inputValue(),releaseId);
  await p.locator('#publish-class').selectOption(classId);
- await p.locator('#units').selectOption(releaseId);
- const issue=p.getByRole('button',{name:'開放學生自學',exact:true});
+ const issue=p.getByRole('button',{name:'發放給所選班級',exact:true});
  await issue.waitFor({state:'visible'});assert.equal(await issue.isEnabled(),true);
  await p.locator('#units').selectOption('44444444-4444-4444-8444-444444444444');
  await p.getByRole('button',{name:'開啟已核准內容，確認自學後發放',exact:true}).waitFor({state:'visible'});
