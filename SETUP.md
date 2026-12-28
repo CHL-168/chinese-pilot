@@ -1,4 +1,4 @@
-# R96 本機審查／假資料預覽
+# R97 本機審查／假資料預覽
 
 舊 main 的 SETUP.md（Vite、npm run dev、班級 PIN）**不適用於這個新版分支**。新入口是靜態 HTML＋JS 的 `huayu-tongtongtong/launch.html`。
 
@@ -33,7 +33,7 @@ node review/mock-preview.cjs desktop --smoke
 node review/mock-preview.cjs tablet --smoke
 node review/mock-preview.cjs mobile --smoke
 ```
-全站測試約 30–40 分鐘，依機器而異；FFmpeg 需安裝以供音檔 fixture。原正式來源 R96 的完整 101 檔回歸在本機及 GitHub Actions 皆已通過；審查快照已測三種尺寸 mock smoke，真實設備仍應由審查者操作。參見 `tests/run-all.mjs` 與 `REVIEW.md`。
+全站測試約 30–40 分鐘，依機器而異；FFmpeg 需安裝以供音檔 fixture。R97 發布用 GitHub Actions 101 檔回歸已通過；審查快照已測三種尺寸 mock smoke，真實設備仍應由審查者操作。參見 `tests/run-all.mjs` 與 `REVIEW.md`。
 
 ## 4. 後台測試
 非正式站才可測試。需要 Linux/Docker、Python、Node 22+、psql。
