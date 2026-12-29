@@ -1,4 +1,4 @@
-# R99 本機審查／假資料預覽
+# R100 本機審查／假資料預覽
 
 舊 main 的 SETUP.md（Vite、npm run dev、班級 PIN）**不適用於這個新版分支**。新入口是靜態 HTML＋JS 的 `huayu-tongtongtong/launch.html`。
 
@@ -33,7 +33,7 @@ node review/mock-preview.cjs desktop --smoke
 node review/mock-preview.cjs tablet --smoke
 node review/mock-preview.cjs mobile --smoke
 ```
-全站測試約 30–40 分鐘，依機器而異；FFmpeg 需安裝以供音檔 fixture。R99 發布用 GitHub Actions 104 檔回歸及評量專項、本機分段完整104檔均通過；審查快照已測三種尺寸 mock smoke，真實設備仍應由審查者操作。參見 `tests/run-all.mjs` 與 `REVIEW.md`。
+全站測試約 30–40 分鐘，依機器而異；FFmpeg 需安裝以供音檔 fixture。R100 發布用 GitHub Actions 106 檔回歸及評量專項、本機完整106檔均通過；審查快照已測三種尺寸 mock smoke，真實設備仍應由審查者操作。參見 `tests/run-all.mjs` 與 `REVIEW.md`。
 
 ## 4. 後台測試
 非正式站才可測試。需要 Linux/Docker、Python、Node 22+、psql。
@@ -52,3 +52,7 @@ bash huayu-tongtongtong/tests/backend-ci/run.sh
 ## R99 管理入口（12/29）
 
 教師登入後，備課首頁上方可直接點選「教材庫」、「課程管理」、「班級與學生」；手機先呈現兩張主要卡片，其他導覽可展開。複製教材時仍可重新命名及另存獨立草稿。啟動命令及假資料界線不變；104 檔回歸及三尺寸 mock 已通過。
+
+## R100 收尾修正（12/29）
+
+在手機 360、390px，關鍵詞翻譯選單保留同一列操作空間，430px 以上維持原版面；四組自學介面文字已補齊四種外語翻譯。五語四尺寸實測，教材原文、語音、評量不變。私人草稿安全測試增加過期 lease、seat 拒絕、85 秒 timeout、413 不覆寫驗證，20MB 界線保留。

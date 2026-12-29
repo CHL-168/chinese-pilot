@@ -1,9 +1,9 @@
-# 華語通通通 All-in-One Mandarin｜R99 審查版
+# 華語通通通 All-in-One Mandarin｜R100 審查版
 
-此分支是正式站 R99 的獨立、無真實金鑰及學生資料的審查快照；原 chinese-pilot main（早期 Vite 華語備課通）不變。不要將這個審查分支部署到正式站。
+此分支是正式站 R100 的獨立、無真實金鑰及學生資料的審查快照；原 chinese-pilot main（早期 Vite 華語備課通）不變。不要將這個審查分支部署到正式站。
 
-- 正式站：[華語通通通](https://chl-168.github.io/chinese_learning/huayu-tongtongtong/launch.html?v=5b8f1806)
-- 正式來源：CHL-168/chinese_learning commit `5b8f18066bb686029453266ff639856ee0cf82ec`
+- 正式站：[華語通通通](https://chl-168.github.io/chinese_learning/huayu-tongtongtong/launch.html?v=70c22388)
+- 正式來源：CHL-168/chinese_learning commit `70c223887683be4dfa28ad443f9d05e7301f6127`
 - [SETUP.md](SETUP.md)：無真實帳號的本機操作
 - [REVIEW.md](REVIEW.md)：完整教師、學生功能與驗收流程、後台狀態、問題
 - [DEPLOY.md](DEPLOY.md)：後台與部署界線，非直接部署指令
@@ -13,3 +13,5 @@
 R98 納入十二項審查回饋：自學動線精簡、教材例句音檔、口語時間分級、交卷完整題目回饋、英／越／印尼／日語輔助、學生文字精簡、教師級別必選／空狀態／發放用語／導覽／班級課程名稱／手機排版。公開教材仍為 98 張簡報、32 組自學、20 題評量，原 229 份圖音保留並增 89 個詞句音檔資源引用，共 318 份。正式三份 SQL 增量已套用並驗證，未重寫學生記錄，未新增 Edge Function。GitHub CI 及本機完整 104 檔通過；審查 mock 三尺寸通過。詳 REVIEW.md、DEPLOY.md。
 
 R99（12/29）將教材庫、課程管理及班級與學生提升為教師備課首頁的主要入口，手機導覽初始收合，原有複製改名、版本與發放行為不變。GitHub Actions 52410023766 評量專項與 104 檔完整回歸通過，本機 102+2 檔及審查 mock 三尺寸通過。本次不修改後端、既有教材或學習紀錄。
+
+R100（12/29）收尾修正：修復窄螢幕自學翻譯選單遮蔽，補齊四組介面標籤，更新私人草稿安全測試。360／390／430／820px 五語實測，GitHub Actions 52422000588 評量專項與完整 106 檔回歸及本機 106 檔皆通過，原教材與資料庫不變。
