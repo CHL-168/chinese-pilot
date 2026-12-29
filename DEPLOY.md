@@ -1,6 +1,6 @@
 # 後台與部署界線
 
-- 此分支只供審查，**不會部署至正式站**。正式來源 CHL-168/chinese_learning 的 GitHub Pages 保持現有入口；R98 正式來源 commit `4094262cbd1f95008f617f334ec8901dc201c7ad` 的 launch.html SHA-256：`2d1506f2766d3bb9947c8f03306ea127ffc7c99398cc56ad012836922993948b`。審查版為遵守無金鑰要求，前端 host/key 使用無效假設定，因此 byte hash 不同。
+- 此分支只供審查，**不會部署至正式站**。正式來源 CHL-168/chinese_learning 的 GitHub Pages 保持現有入口；R99 正式來源 commit `5b8f18066bb686029453266ff639856ee0cf82ec` 的 launch.html SHA-256：`433744b713c514fcca2c18f4371983a458e0d248662e106dd59022bb5f171782`。審查版為遵守無金鑰要求，前端 host/key 使用無效假設定，因此 byte hash 不同。
 - Supabase 正式專案 chinese-pilot；這份庫不含任何 production 憑證、資料庫匯出、教師/學生帳密或私人圖音。
 - R97 與 R96 只改前端，不新增 DB 或 Edge。R95 同樣只改前端。R94 已套用獨立簡報核准與班級共用座號入口的兩份增量 SQL：`huayu-tongtongtong/supabase/huayu_deck_snapshot_r94.sql`、`huayu_class_seat_portal.sql`，正式庫可查得核准版本、草稿、教材庫和八個 class seat 函式。R94 部署 huayu-fixed-accounts v2、huayu-class-seat v1，均 ACTIVE。沒有在本次審查版新部署。
 - 2026/12/28 06:36 已只讀查核 production ACTIVE（slug/version）：huayu-assessment-tts v3、huayu-azure-tts v5、huayu-class-seat v1、huayu-exam-batch v13、huayu-slide-media v7、huayu-seat-access v6、huayu-fixed-accounts v2、huayu-materials v3、huayu-teaching-draft v18、huayu-tbcl v7、huayu-launch v15。這十一項對應原始碼均在 `huayu-tongtongtong/supabase/functions/`。另外歷史 Vite app 的 ai v11、roster v5、student-login v5、tts v4 仍 ACTIVE；其較早原始碼保留在原 chinese-pilot main，不屬於 R97 前端發佈內容，未核對其 deployed bytes。
@@ -16,3 +16,7 @@
 3. `huayu-tongtongtong/supabase/huayu_study_task_aid_r98.sql`
 
 以 R97 空白 PostgreSQL 結構的隔離測試證明可重複套用、原有表與權限不變；另有讀取及資料隔離專項測試。使用正式六函式定義的隔離測試、備份與授權遷移均完成；正式 readback 驗證六項既有函式 ACL 完全不變、新 helper 無 anon/authenticated/service_role 直接執行權限、錄音與回饋及語音和多語標記正確。無資料列重寫，也沒有部署新 Edge Function。不可直接使用公開 mock 設定登入正式站。
+
+## R99 前端（2026/12/29）
+
+僅管理入口、導覽、翻譯、操作測試與文件更新，無 SQL、Edge Function、教材或學生資料異動。R98 三份正式遷移保持既有狀態，不重複執行。GitHub Actions run 52410023766 已通過 104 檔及評量專項。

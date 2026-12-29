@@ -1,4 +1,4 @@
-# R98 本機審查／假資料預覽
+# R99 本機審查／假資料預覽
 
 舊 main 的 SETUP.md（Vite、npm run dev、班級 PIN）**不適用於這個新版分支**。新入口是靜態 HTML＋JS 的 `huayu-tongtongtong/launch.html`。
 
@@ -33,7 +33,7 @@ node review/mock-preview.cjs desktop --smoke
 node review/mock-preview.cjs tablet --smoke
 node review/mock-preview.cjs mobile --smoke
 ```
-全站測試約 30–40 分鐘，依機器而異；FFmpeg 需安裝以供音檔 fixture。R98 發布用 GitHub Actions 104 檔回歸及評量專項、本機分段完整104檔均通過；審查快照已測三種尺寸 mock smoke，真實設備仍應由審查者操作。參見 `tests/run-all.mjs` 與 `REVIEW.md`。
+全站測試約 30–40 分鐘，依機器而異；FFmpeg 需安裝以供音檔 fixture。R99 發布用 GitHub Actions 104 檔回歸及評量專項、本機分段完整104檔均通過；審查快照已測三種尺寸 mock smoke，真實設備仍應由審查者操作。參見 `tests/run-all.mjs` 與 `REVIEW.md`。
 
 ## 4. 後台測試
 非正式站才可測試。需要 Linux/Docker、Python、Node 22+、psql。
@@ -48,3 +48,7 @@ bash huayu-tongtongtong/tests/backend-ci/run.sh
 本版本中，完整示範仍為 98 張簡報、32 組自學、20 題評量；229 份原資源保留，另增 89 份詞句語音引用，共 318 份。第一組詞彙由 23 頁調整為 9 頁，第 4 頁開始同情境練習；完整原文、例句皆仍可在教材視窗回查。教師端新建教材必須主動選擇 TBCL 級別，核准與發放分開。學習介面提供英／越／印尼／日語輔助；缺少核對譯文時明示，不將英文冒稱其他語言。口語依程度及題型 30–90 秒，B1 整合任務 60 秒。
 
 新增三個 SQL 遷移檔案（只更新函式和驗證契約，不遷移既有學生紀錄）。本機假資料功能不需要執行 SQL，正式後端已於 12/28 完成授權遷移及 readback；本機 mock 不得連接正式站。
+
+## R99 管理入口（12/29）
+
+教師登入後，備課首頁上方可直接點選「教材庫」、「課程管理」、「班級與學生」；手機先呈現兩張主要卡片，其他導覽可展開。複製教材時仍可重新命名及另存獨立草稿。啟動命令及假資料界線不變；104 檔回歸及三尺寸 mock 已通過。
